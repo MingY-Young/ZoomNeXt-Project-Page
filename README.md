@@ -1,0 +1,52 @@
+# ZoomNeXt Project Page
+
+本站介绍 ZoomNeXt 论文，并展示阶段 2 的官方权重推理复现和阶段 3 的推理干预、机制可视化与 CAD 逐帧演示。
+
+## 本地预览
+
+在 `ZoomNeXt-Page` 根目录运行以下命令，然后打开终端打印的本地地址，默认是 `http://127.0.0.1:8080/`。
+
+```powershell
+python scripts/serve_preview.py --port 8080
+```
+
+预览服务器只使用 Python 3.10+ 标准库。通过 HTTP 预览可完整启用视频拖动、眼力像素判分与实时 Canvas 阈值计算（直接双击 `index.html` 以 `file://` 打开时，站点自动读取 `data/site_data.js` 并将依赖像素读回的 Canvas 实验安全降级为静态图层对比）。`--port 0` 会自动选用空闲端口。用 `Ctrl+C` 关闭服务器。
+
+> 注：`data/site_data.json` 中视频元数据字段 `size_mb` 为二进制 MiB 口径（`size_bytes / 1024²`，前端界面统一标注为 `MiB`）。
+
+## 目录结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `index.html`、`css/`、`js/` | 页面、样式和交互逻辑 |
+| `data/site_data.json` | 指标、样本和素材链接 |
+| `data/site_data.js` | 同一份数据的离线加载入口，赋值给全局变量 `window.ZOOMNEXT_SITE_DATA` |
+| `assets/` | 滑块样本、推理干预、机制图、视频与海报、总览拼图 |
+| `scripts/` | 数据打包、本地预览和自动校验 |
+| `.nojekyll` | 让 GitHub Pages 直接发布静态文件 |
+
+## 重建与校验
+
+课程电脑上，在站点根目录运行以下命令。
+
+```powershell
+& 'D:\anaconda3\envs\zoomnext\python.exe' -B scripts/build_site_data.py
+& 'D:\anaconda3\envs\zoomnext\python.exe' -B scripts/verify_site.py
+```
+
+两个脚本默认从站点的上一级目录读取同级的 `ZoomNeXt`、`stage2_reproduction` 与 `stage3_experiments`。若源目录放在别处，给两个命令都加上 `--source-dir <源目录的共同父目录>`。重建会逐字节复制清单里的素材并检查 SHA-256。校验会对照实验源数据及文件、检查已有前端的本地静态链接，并启动随机端口实测 JSON 加载和 MP4 的 HTTP 字节范围响应。预览与发布只需要已生成的站点目录。
+
+## 发布到 GitHub Pages
+
+1. 在 GitHub 新建空仓库。在 `ZoomNeXt-Page` 根目录提交站点文件，包括 `assets/`、`data/` 和 `.nojekyll`，把 `main` 分支推送到新仓库。首次初始化仓库时可运行以下命令，将示例地址替换为新仓库地址。
+
+   ```powershell
+   git init -b main
+   git add --all
+   git commit -m "Add ZoomNeXt project page"
+   git remote add origin https://github.com/OWNER/REPO.git
+   git push -u origin main
+   ```
+
+2. 在仓库的 **Settings → Pages** 中，将 **Source** 设为 **Deploy from a branch**，选择 **main** 与 **/(root)**，再点 **Save**。 [GitHub Pages 官方配置指南](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+3. 等待 Pages 部署成功，从 Pages 设置点击 **Visit site**，打开页面确认样本图和视频可以加载。
