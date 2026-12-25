@@ -1,7 +1,7 @@
 /* ============================================================================
-   ZoomNeXt Project Page — Interactive Labs:
-   1) Spot-the-Camouflage Challenge + Multi-Backbone Split Slider + 2.5x Loupe
-   2) Original Interactive SVG Conditional Routing Architecture Simulator
+   ZoomNeXt Project Page — Interactive Labs (Zero-Emoji Editorial UI):
+   1) Interactive Camouflage Comparison + GT Hit-Test + 2.5x Optical Loupe
+   2) Minimalist Interactive SVG Conditional Routing Architecture Simulator
    3) Real-Time Client-Side Canvas Threshold (tau) & UAL Polarization Lab
    ============================================================================ */
 
@@ -53,7 +53,6 @@
     const imgData = ctx.getImageData(0, 0, w, h);
     const d = imgData.data;
 
-    // Dim background to 32%, keep predicted foreground 100%, draw crisp 2px emerald contour
     const mask = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) {
       const p = probGray[i] / 255.0;
@@ -64,7 +63,7 @@
       d[k + 2] = Math.min(255, Math.round(d[k + 2] * gain));
       mask[i] = probGray[i] >= 128 ? 1 : 0;
     }
-    // 2px contour detection on foreground boundary
+    // Clean 2px contour around predicted mask
     for (let y = 1; y < h - 1; y++) {
       const row = y * w;
       for (let x = 1; x < w - 1; x++) {
@@ -76,9 +75,9 @@
             (y > 1 && mask[idx - 2 * w] === 0) || (x > 1 && mask[idx - 2] === 0)
           ) {
             const k = idx * 4;
-            d[k] = 46;
-            d[k + 1] = 229;
-            d[k + 2] = 142;
+            d[k] = 56;
+            d[k + 1] = 189;
+            d[k + 2] = 248;
           }
         }
       }
@@ -88,14 +87,14 @@
   }
 
   /* --------------------------------------------------------------------------
-     LAB 1: Spot-the-Camouflage Challenge + Multi-Backbone Reveal Slider + Loupe
+     LAB 1: Interactive Camouflage Comparison + GT Hit-Test + 2.5x Loupe
      -------------------------------------------------------------------------- */
   function initSpotSliderLab(siteData) {
     const samples = siteData.slider_samples;
     if (!samples || !samples.length) return;
 
     const pillsEl = document.getElementById("slider-sample-pills");
-    const layerSel = document.getElementById("slider-layer-select");
+    const layerTabs = document.getElementById("slider-layer-tabs");
     const btnGuess = document.getElementById("btn-guess-mode");
     const btnLoupe = document.getElementById("btn-loupe-toggle");
     const btnReveal = document.getElementById("btn-slider-reveal");
@@ -112,7 +111,8 @@
     const metaBar = document.getElementById("slider-meta-bar");
 
     let activeIdx = 0;
-    let splitPct = 0; // Start at 0% revealed (100% left original) for eye challenge!
+    let activeLayer = "spotlight";
+    let splitPct = 0;
     let guessMode = true;
     let loupeOn = false;
     let dragging = false;
@@ -134,7 +134,7 @@
       const mySampleReq = sampleReqId;
       const myLayerReq = ++layerReqId;
       const cacheRef = currentCache;
-      const layer = layerSel.value;
+      const layer = activeLayer;
 
       if (layer === "spotlight" && cacheRef.spotlight) {
         const rctx = rightCanvas.getContext("2d");
@@ -155,7 +155,7 @@
       } catch (err) {
         if (mySampleReq !== sampleReqId || myLayerReq !== layerReqId) return;
         bannerEl.className = "guess-banner miss";
-        statusText.textContent = `右侧图层加载失败：${err.message}`;
+        statusText.textContent = `图层加载失败：${err.message}`;
       }
     }
 
@@ -169,10 +169,10 @@
       pinEl.classList.add("hidden");
       bannerEl.className = "guess-banner";
       if (guessMode) {
-        statusText.textContent = `【${sample.dataset_display} · ${sample.stem}】先别急着拉滑块：点击图像猜猜伪装目标在哪？（或直接拖动右侧手柄揭晓）`;
+        statusText.textContent = `[${sample.dataset_display} · ${sample.stem}] 点击图像任意位置猜测伪装目标区域，或拖动右侧手柄直接展开对比。`;
         setSplit(0);
       } else {
-        statusText.textContent = `对比模式：拖动滑块对比左侧原图与右侧图层（当前：${sample.description}）。`;
+        statusText.textContent = `对比模式：拖动中线对比左侧原图与右侧预测图层（${sample.description}）。`;
         setSplit(52);
       }
 
@@ -214,37 +214,40 @@
       if (!pixelAccessOk) {
         bannerEl.className = "guess-banner miss";
         statusText.textContent =
-          "当前为本地 file:// 离线打开模式，浏览器安全策略禁止 Canvas 像素读取；已自动降级为静态图层对比滑块（眼力像素判分与实时聚光合成请运行 python scripts/serve_preview.py 或访问 GitHub Pages）。";
+          "本地 file:// 离线模式禁止 Canvas 像素读取，已自动降级为静态图层滑块（完整像素判分与聚光合成请运行 python scripts/serve_preview.py 或访问 GitHub Pages）。";
         if (splitPct < 10) setSplit(52);
       }
 
       const m = sample.metrics_by_model;
       metaBar.innerHTML =
-        `<div><strong>[${escHtml(sample.dataset_display)}] ${escHtml(sample.stem)}</strong> · ${escHtml(sample.description)}` +
-        `${sample.role === "failure" ? ' <span class="fail-tag">失败案例</span>' : ""}</div>` +
-        `<div class="toolbar-group">` +
-        `<span class="meta-chip">原图 ${sample.width}×${sample.height}</span>` +
-        `<span class="meta-chip">前景占比 ${(sample.fg_ratio * 100).toFixed(2)}%</span>` +
-        `<span class="meta-chip">EffB1 IoU=${m.EffB1_ZoomNeXt.iou_05.toFixed(3)}</span>` +
-        `<span class="meta-chip">EffB4 IoU=${m.EffB4_ZoomNeXt.iou_05.toFixed(3)}</span>` +
-        `<span class="meta-chip">PVTv2-B2 IoU=${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}</span>` +
-        `</div>`;
+        `<div class="caption-meta">` +
+        `<div><strong>Figure 1.</strong> [${escHtml(sample.dataset_display)}] <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)}` +
+        `${sample.role === "failure" ? ' <span class="fail-tag">Failure Case</span>' : ""}</div>` +
+        `<div class="meta-inline">` +
+        `${sample.width}×${sample.height} · FG ${(sample.fg_ratio * 100).toFixed(2)}% · ` +
+        `IoU@0.5: EffB1 ${m.EffB1_ZoomNeXt.iou_05.toFixed(3)} / EffB4 ${m.EffB4_ZoomNeXt.iou_05.toFixed(3)} / PVTv2-B2 ${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}` +
+        `</div></div>`;
     }
 
-    // Build sample selector pills
     samples.forEach((s, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `pill-btn${s.role === "failure" ? " is-fail" : ""}`;
-      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${s.role === "failure" ? " (失败)" : ""}`;
+      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${s.role === "failure" ? " (Failure)" : ""}`;
       btn.addEventListener("click", () => selectSample(i));
       pillsEl.appendChild(btn);
     });
 
-    layerSel.addEventListener("change", () => {
-      renderRightLayer();
-      if (splitPct < 5) setSplit(55);
-    });
+    if (layerTabs) {
+      layerTabs.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeLayer = btn.dataset.layer;
+          layerTabs.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderRightLayer();
+          if (splitPct < 5) setSplit(55);
+        });
+      });
+    }
 
     btnGuess.addEventListener("click", () => {
       guessMode = !guessMode;
@@ -253,23 +256,22 @@
         setSplit(0);
         pinEl.classList.add("hidden");
         bannerEl.className = "guess-banner";
-        statusText.textContent = "眼力挑战已开启：点击图像任意位置标出你发现的伪装目标！";
+        statusText.textContent = "已开启定位挑战：点击原图猜测伪装目标所在像素位置。";
       } else {
         setSplit(52);
-        statusText.textContent = "自由对比模式：左右拖动滑块即可实时揭晓。";
+        statusText.textContent = "自由对比模式：左右拖动分隔线查看预测结果。";
       }
     });
 
     btnLoupe.addEventListener("click", () => {
       loupeOn = !loupeOn;
       btnLoupe.classList.toggle("active", loupeOn);
-      btnLoupe.textContent = `🔍 2.5× 放大镜：${loupeOn ? "开" : "关"}`;
+      btnLoupe.textContent = `2.5× Loupe: ${loupeOn ? "On" : "Off"}`;
       if (!loupeOn) loupeEl.classList.add("hidden");
     });
 
     btnReveal.addEventListener("click", () => setSplit(splitPct > 40 ? 100 : 55));
 
-    // Slider drag & click-to-guess
     function updateFromClientX(clientX) {
       const rect = stageEl.getBoundingClientRect();
       const leftPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
@@ -317,15 +319,14 @@
         pinEl.className = `guess-pin ${hit ? "hit" : "miss"}`;
         bannerEl.className = `guess-banner ${hit ? "hit" : "miss"}`;
         statusText.textContent = hit
-          ? `🎯 眼力惊人！你的点击坐标 (${gx}, ${gy}) 精准命中真实伪装目标！已自动拉起对照滑块，左右拖动查看 ZoomNeXt 的边界分割效果。`
-          : `👀 差一点！坐标 (${gx}, ${gy}) 属于伪装背景。已自动拉开对照滑块，看看 ZoomNeXt 是如何揪出隐身目标的！`;
+          ? `Hit — 坐标 (${gx}, ${gy}) 命中标注真值前景区域。已展开 56% 对比滑块，可拖动查看边界分割结果。`
+          : `Miss — 坐标 (${gx}, ${gy}) 位于伪装背景区域。已展开 56% 对比滑块以对照模型预测。`;
         setSplit(56);
       } else {
         updateFromClientX(ev.clientX);
       }
     });
 
-    // 2.5x Optical Loupe synced across left/right split boundary
     stageEl.addEventListener("pointermove", (ev) => {
       if (!loupeOn || !currentCache) {
         loupeEl.classList.add("hidden");
@@ -355,7 +356,7 @@
       const splitX = ((100 - splitPct) / 100) * rect.width;
       const srcCanvas = lx >= splitX ? rightCanvas : leftCanvas;
       lctx.clearRect(0, 0, size, size);
-      lctx.fillStyle = "#0f172a";
+      lctx.fillStyle = "#111318";
       lctx.fillRect(0, 0, size, size);
       lctx.drawImage(srcCanvas, sx, sy, srcW, srcH, 0, 0, size, size);
     });
@@ -365,7 +366,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     LAB 2: Original Interactive SVG Architecture & Conditional Routing Simulator
+     LAB 2: Minimalist Interactive SVG Architecture & Conditional Routing
      -------------------------------------------------------------------------- */
   function initArchitectureAnimator(siteData) {
     const btnImg = document.getElementById("arch-mode-image");
@@ -404,39 +405,39 @@
     const tigerSample = siteData.slider_samples.find((s) => s.stem.includes("Tiger-2887"));
 
     if (mhsiuDivNote) {
-      mhsiuDivNote.textContent = `siu_5 → siu_2 分工度提升 ${divGrowth.toFixed(2)}×`;
+      mhsiuDivNote.textContent = `siu_5 → siu_2 Head Div. ${divGrowth.toFixed(2)}×`;
     }
 
     const NODE_DOCS = {
       triplet: {
-        title: "① 共享三尺度输入金字塔（0.5× / 1.0× / 1.5×）",
-        body: "模仿人类面对隐身生物时“拉近审视纹理、拉远把握全局”的观察策略，将主尺度 384×384 同步构建 192×192（0.5× 缩小）与 576×576（1.5× 放大）三路输入。",
-        meta: `本机实验 3.1 固定权重敏感性实测：COD10K-TE 小目标 (<2%) 移除 1.5× 放大后 IoU 下降 ${codDropPp.toFixed(2)} pp（相对 −${codDropRel.toFixed(2)}%）；CAMO-TE 大目标 (>15%) 全开 1.5×3 下降 ${camoDropPp.toFixed(2)} pp（相对 −${camoDropRel.toFixed(2)}%）。`,
+        title: "1. Shared Triplet Pyramid (0.5× / 1.0× / 1.5×)",
+        body: "将主尺度 384×384 同步缩放为 192×192（Zoom-Out 全局上下文）与 576×576（Zoom-In 局部纹理）三路并行输入，分别兼顾大视野语义与细微边界。",
+        meta: `Fixed-weight sensitivity: COD10K small (<2%) drops −${codDropPp.toFixed(2)} pp (rel −${codDropRel.toFixed(2)}%) without 1.5×; CAMO large (>15%) drops −${camoDropPp.toFixed(2)} pp (rel −${camoDropRel.toFixed(2)}%) under all-1.5×3.`,
       },
       encoder: {
-        title: "② 共享特征编码器（Shared Triplet Encoder）",
-        body: "三路尺度共享同一骨干（官方 ICOD 权重含 PVTv2-B2 / EffB4 / EffB1，论文 VCOD 视频微调配置使用 videoPvtV2B5）提取多级特征，经 SimpleASPP 与 3×3 卷积压缩至统一 64 通道。",
-        meta: `本机实测（GPU 驻留随机张量、CUDA 同步）：PVTv2-B2 (${pvtEff.params_decimal_m.toFixed(3)}M, ${pvtEff.gflops_flop_counter.toFixed(2)} GFLOPs) FP32 中位延迟 ${pvtEff.fp32.latency_median_ms.toFixed(2)} ms (${pvtEff.fp32.fps_median.toFixed(1)} FPS)，快于 EffB1 (${effB1Eff.fp32.latency_median_ms.toFixed(2)} ms)（骨干结构与 4/5 级解码同变）。`,
+        title: "2. Shared Feature Encoder",
+        body: "三路尺度共享骨干参数提取多级特征（公开 ICOD 权重含 PVTv2-B2 / EffB4 / EffB1，论文 VCOD 视频配置采用 videoPvtV2B5），经 SimpleASPP 与 3×3 卷积压缩至统一 64 通道。",
+        meta: `RTX 4060 GPU-resident FP32 forward: PVTv2-B2 (${pvtEff.params_decimal_m.toFixed(3)}M, ${pvtEff.gflops_flop_counter.toFixed(2)} GFLOPs) = ${pvtEff.fp32.latency_median_ms.toFixed(2)} ms (${pvtEff.fp32.fps_median.toFixed(1)} FPS) vs EffB1 ${effB1Eff.fp32.latency_median_ms.toFixed(2)} ms (backbone & decoder depth co-vary).`,
       },
       mhsiu: {
-        title: "③ 多头尺度集成单元（MHSIU · layers.py:139-182）",
-        body: "先对 1.5× 分支做 MaxPool + AvgPool 混合下采样、对 0.5× 分支双线性上采样；再经 initial_merge (1×1 Conv-BN-ReLU) 形成 3 个混合后的交互分支，由 M=4 个注意力头经 Softmax 逐像素加权聚合（与融合前 conv_s/m/l 独立响应分属不同阶段）。",
-        meta: `本机实验 3.2 探针：CHAMELEON 76 张实测全部 4 层 Softmax 守恒误差 < 1e-5；4 头 L1 差异从 siu_5 (${siu5Div.toFixed(4)}) 单调增至 siu_2 (${siu2Div.toFixed(4)})，增长 ${divGrowth.toFixed(2)}×。`,
+        title: "3. Multi-Head Scale Integration Unit (MHSIU · layers.py:139-182)",
+        body: "对 1.5× 分支做 MaxPool + AvgPool 混合下采样、对 0.5× 分支双线性上采样；经 initial_merge (1×1 Conv-BN-ReLU) 形成 3 个混合后的交互分支，由 M=4 个注意力头通过 Softmax 逐像素加权融合（区别于融合前 conv_s/m/l 独立响应）。",
+        meta: `CHAMELEON (N=76): Softmax sum error < 1e-5 across all 4 stages; 4-head L1 diversity increases monotonically from siu_5 (${siu5Div.toFixed(4)}) to siu_2 (${siu2Div.toFixed(4)}), a ${divGrowth.toFixed(2)}× growth.`,
       },
       rgpu: {
-        title: "④ 丰富粒度感知单元（RGPU · layers.py:78-136）",
-        body: "模块内将通道扩展并切分为 G=6 组，各组使用独立实例化的卷积核沿通道级联交互，再由全局池化门控网络做通道调制；多级 RGPU 堆叠形成跨解码层的由粗到细演进（hmu_5 12² → hmu_2 96²）。",
-        meta: "源码实现：RGPU 在构造时按 num_frames 实例化内部 DifferenceAwareOps(num_frames)（决定 LayerNorm/线性层/卷积维度，非单权重运行时热切）。",
+        title: "4. Rich Granularity Perception Unit (RGPU · layers.py:78-136)",
+        body: "模块内将特征切分为 G=6 组，各组使用独立实例化的卷积核沿通道级联交互并辅以全局池化通道门控；多级 RGPU 堆叠构成跨解码层的由粗到细演化（hmu_5 12² → hmu_2 96²）。",
+        meta: "Construction-time config: RGPU instantiates DifferenceAwareOps(num_frames), setting LayerNorm/linear/conv dimensions statically at build time.",
       },
       temporal: {
-        title: "⚡ 时序差分旁路（DifferenceAwareOps · layers.py:42-75）",
-        body: "在构造参数 num_frames=1（ICOD 静态配置）时，forward 直接恒等返回输入（差分残差为零）；在 num_frames=5（VCOD 视频微调配置）时，对连续帧执行循环时序移位差分 X = shift(f̄) − f̄，经帧内多通道自注意力与 T×3×3 时序卷积扩散运动线索。",
-        meta: "注：作者官方网盘未公开 MoCA-Mask 微调的 T=5 权重；实验 3.3 展示本机零样本 T=1 静态权重逐帧推理结果，stickinsect 序列的静态失败表现与论文引入时序差分的设计动机一致。",
+        title: "Temporal Bypass: DifferenceAwareOps (layers.py:42-75)",
+        body: "构造参数 num_frames=1（ICOD 静态配置）时 forward 恒等返回输入（差分残差为零）；num_frames=5（VCOD 视频微调配置）时对连续帧计算循环移位差分 X = shift(f̄) − f̄，经帧内多通道自注意力与 T×3×3 时序卷积扩散运动线索。",
+        meta: "Boundary note: official Drive does not release MoCA-Mask T=5 weights; our CAD videos evaluate zero-shot T=1 static transfer (stickinsect failure aligns with the paper's temporal-cue motivation).",
       },
       ual: {
-        title: "⑤ 概率输出与不确定性感知损失（UAL · zoomnext.py:57-58）",
-        body: "主损失 BCE 搭配训练期辅助约束 L_UAL = 1 − |2p − 1|²（余弦热身 λ(t)），惩罚 p ≈ 0.5 的模糊预测。推理期可直接由概率图 p 计算输出极化分数 1 − |2p − 1|²（未校准）。",
-        meta: `本机实测：PVTv2-B2 在 COD10K-TE (${codCount.toLocaleString()} 张) 平均 UAL 极化分数为 ${codMeanUal.toFixed(4)}；但失败案例 Tiger-2887 (IoU=${tigerSample ? tigerSample.metrics_by_model.PvtV2B2_ZoomNeXt.iou_05.toFixed(3) : "0.073"}, Mean UAL=${tigerSample ? tigerSample.metrics_by_model.PvtV2B2_ZoomNeXt.mean_ual.toFixed(4) : "0.0046"}) 说明低极化分数可与严重漏检并存。`,
+        title: "5. Probability Output & Uncertainty-Aware Loss (UAL · zoomnext.py:57-58)",
+        body: "训练期以辅助项 L_UAL = 1 − |2p − 1|²（余弦热身 λ(t)）搭配主 BCE 损失惩罚 p ≈ 0.5 的模糊像素。推理期由概率图 p 计算输出极化分数 1 − |2p − 1|²（未校准）。",
+        meta: `COD10K-TE (${codCount.toLocaleString()} imgs): Mean UAL = ${codMeanUal.toFixed(4)}; failure case Tiger-2887 (IoU=${tigerSample ? tigerSample.metrics_by_model.PvtV2B2_ZoomNeXt.iou_05.toFixed(3) : "0.073"}, Mean UAL=${tigerSample ? tigerSample.metrics_by_model.PvtV2B2_ZoomNeXt.mean_ual.toFixed(4) : "0.0046"}) shows low UAL can coexist with severe false negatives.`,
       },
     };
 
@@ -455,24 +456,24 @@
       tempMod.classList.toggle("dormant", !isVideo);
 
       if (isVideo) {
-        pill.textContent = "示意配置：T = 5 视频实例化（videoPvtV2B5 · DifferenceAwareOps 启用移位差分与时序卷积）";
-        inputLbl.textContent = "输入张量：T=5 连续帧片段";
-        if (encoderChip) encoderChip.textContent = "videoPvtV2B5 (论文)";
-        tempTitle.textContent = "⚡ 时序差分旁路（DifferenceAwareOps · T=5 实例化激活）";
-        tempIn.setAttribute("marker-end", "url(#arrow-amber)");
-        tempOut.setAttribute("marker-end", "url(#arrow-amber)");
-        staticBypass.setAttribute("stroke", "#cbd5e1");
+        pill.textContent = "Configuration: T = 5 video instantiation (videoPvtV2B5 · DifferenceAwareOps active)";
+        inputLbl.textContent = "Input: T = 5 video clip";
+        if (encoderChip) encoderChip.textContent = "videoPvtV2B5 (Paper)";
+        tempTitle.textContent = "DifferenceAwareOps（T=5 实例化 · 时序差分激活）";
+        tempIn.setAttribute("marker-end", "url(#arrow-blue)");
+        tempOut.setAttribute("marker-end", "url(#arrow-blue)");
+        staticBypass.setAttribute("stroke", "#d1d5db");
         staticBypass.setAttribute("stroke-dasharray", "4 4");
-        staticLbl.textContent = "旁路绕行";
+        staticLbl.textContent = "Bypassed";
         showInspector("temporal");
       } else {
-        pill.textContent = "示意配置：T = 1 静态实例化（DifferenceAwareOps 恒等返回，零时序计算）";
-        inputLbl.textContent = "输入张量：1 帧静态图";
+        pill.textContent = "Configuration: T = 1 static instantiation (DifferenceAwareOps identity pass-through)";
+        inputLbl.textContent = "Input: T = 1 static image";
         if (encoderChip) encoderChip.textContent = "PVTv2-B2 / EffB4 / B1";
-        tempTitle.textContent = "⚡ 时序差分旁路（DifferenceAwareOps · 当前为 T=1 恒等态）";
+        tempTitle.textContent = "DifferenceAwareOps（当前为 T=1 恒等直通态）";
         tempIn.setAttribute("marker-end", "url(#arrow-muted)");
         tempOut.setAttribute("marker-end", "url(#arrow-muted)");
-        staticBypass.setAttribute("stroke", "#0f766e");
+        staticBypass.setAttribute("stroke", "#1f2329");
         staticBypass.removeAttribute("stroke-dasharray");
         staticLbl.textContent = "T=1 恒等";
         showInspector("triplet");
@@ -520,7 +521,7 @@
     const offlineNotice = document.getElementById("thr-offline-notice");
     const sectionEl = document.getElementById("threshold-lab");
 
-    let viewMode = "error"; // "error" | "overlay"
+    let viewMode = "error";
     let state = null;
     let sweepTimer = null;
     let sampleReqId = 0;
@@ -529,7 +530,7 @@
       if (sweepTimer) {
         clearInterval(sweepTimer);
         sweepTimer = null;
-        btnSweep.textContent = "▶ 扫描 τ";
+        btnSweep.textContent = "Sweep τ";
         btnSweep.classList.remove("active");
       }
     }
@@ -557,13 +558,12 @@
       const rec = tp + fn > 0 ? tp / (tp + fn) : 1.0;
 
       metricsStrip.innerHTML =
-        `<div class="thr-stat"><div class="thr-stat-val">${iou.toFixed(4)}</div><div class="thr-stat-lbl">实时 IoU(τ)</div></div>` +
-        `<div class="thr-stat"><div class="thr-stat-val">${f1.toFixed(4)}</div><div class="thr-stat-lbl">实时 F1 / Dice(τ)</div></div>` +
-        `<div class="thr-stat"><div class="thr-stat-val">${prec.toFixed(4)}</div><div class="thr-stat-lbl">精确率 Precision</div></div>` +
-        `<div class="thr-stat"><div class="thr-stat-val">${rec.toFixed(4)}</div><div class="thr-stat-lbl">召回率 Recall</div></div>` +
-        `<div class="thr-stat"><div class="thr-stat-val">${state.mae.toFixed(4)}</div><div class="thr-stat-lbl">全图 MAE (连续)</div></div>`;
+        `<div class="thr-stat"><div class="thr-stat-val">${iou.toFixed(4)}</div><div class="thr-stat-lbl">IoU(τ)</div></div>` +
+        `<div class="thr-stat"><div class="thr-stat-val">${f1.toFixed(4)}</div><div class="thr-stat-lbl">F1 / Dice(τ)</div></div>` +
+        `<div class="thr-stat"><div class="thr-stat-val">${prec.toFixed(4)}</div><div class="thr-stat-lbl">Precision</div></div>` +
+        `<div class="thr-stat"><div class="thr-stat-val">${rec.toFixed(4)}</div><div class="thr-stat-lbl">Recall</div></div>` +
+        `<div class="thr-stat"><div class="thr-stat-val">${state.mae.toFixed(4)}</div><div class="thr-stat-lbl">Continuous MAE</div></div>`;
 
-      // Render middle canvas live
       const { w, h, prob, gt, origRGBA } = state;
       const ctx = cErr.getContext("2d");
       const out = state.outImgData;
@@ -574,10 +574,10 @@
           const p = prob[i] >= thrU8;
           const g = gt[i] > 127;
           const k = i * 4;
-          if (p && g) { d[k] = 46; d[k + 1] = 204; d[k + 2] = 113; }       // TP green
-          else if (p && !g) { d[k] = 231; d[k + 1] = 76; d[k + 2] = 60; }  // FP red
-          else if (!p && g) { d[k] = 52; d[k + 1] = 152; d[k + 2] = 219; } // FN blue
-          else { d[k] = 22; d[k + 1] = 27; d[k + 2] = 34; }                // TN dark slate
+          if (p && g) { d[k] = 46; d[k + 1] = 204; d[k + 2] = 113; }
+          else if (p && !g) { d[k] = 231; d[k + 1] = 76; d[k + 2] = 60; }
+          else if (!p && g) { d[k] = 52; d[k + 1] = 152; d[k + 2] = 219; }
+          else { d[k] = 22; d[k + 1] = 27; d[k + 2] = 34; }
           d[k + 3] = 255;
         }
       } else {
@@ -617,7 +617,7 @@
         state = null;
         if (offlineNotice) {
           offlineNotice.classList.remove("hidden");
-          offlineNotice.textContent = `阈值实验室图像加载失败：${err.message}`;
+          offlineNotice.textContent = `图像加载失败：${err.message}`;
         }
         return;
       }
@@ -638,7 +638,6 @@
         prob = extractGrayBuffer(pvImg).gray;
         gt = extractGrayBuffer(gtImg).gray;
       } catch (_) {
-        // Graceful offline file:// degradation: show pre-rendered τ=0.50 error map & archive metrics
         state = null;
         setControlsEnabled(false);
         cErr.getContext("2d").drawImage(staticErrImg, 0, 0, w, h);
@@ -646,20 +645,20 @@
         if (offlineNotice) {
           offlineNotice.classList.remove("hidden");
           offlineNotice.textContent =
-            "当前为本地 file:// 离线模式，浏览器安全策略禁止 Canvas 读取图像像素，已降级展示预渲染 τ=0.50 误差图与归档指标；运行 python scripts/serve_preview.py --port 8080 或通过 GitHub Pages 打开即可解锁 256 级实时阈值计算。";
+            "本地 file:// 离线模式禁止 Canvas 像素读取，已降级展示预渲染 τ=0.50 误差图与归档指标；运行 python scripts/serve_preview.py --port 8080 或通过 GitHub Pages 打开即可解锁 256 级实时阈值计算。";
         }
-        valDisp.textContent = "τ = 0.50 (静态预渲染)";
-        u8Disp.textContent = "(file:// 离线降级)";
+        valDisp.textContent = "τ = 0.50 (Static)";
+        u8Disp.textContent = "(file:// fallback)";
         metricsStrip.innerHTML =
-          `<div class="thr-stat"><div class="thr-stat-val">${pm.iou_05.toFixed(4)}</div><div class="thr-stat-lbl">归档 IoU@0.50</div></div>` +
-          `<div class="thr-stat"><div class="thr-stat-val">${pm.mae.toFixed(4)}</div><div class="thr-stat-lbl">归档 MAE</div></div>` +
-          `<div class="thr-stat"><div class="thr-stat-val">${pm.mean_ual.toFixed(4)}</div><div class="thr-stat-lbl">归档 Mean UAL</div></div>` +
-          `<div class="thr-stat"><div class="thr-stat-val">${(s.fg_ratio * 100).toFixed(2)}%</div><div class="thr-stat-lbl">前景面积占比</div></div>` +
-          `<div class="thr-stat"><div class="thr-stat-val">HTTP 解锁</div><div class="thr-stat-lbl">256 级实时扫描</div></div>`;
+          `<div class="thr-stat"><div class="thr-stat-val">${pm.iou_05.toFixed(4)}</div><div class="thr-stat-lbl">Archived IoU@0.50</div></div>` +
+          `<div class="thr-stat"><div class="thr-stat-val">${pm.mae.toFixed(4)}</div><div class="thr-stat-lbl">Archived MAE</div></div>` +
+          `<div class="thr-stat"><div class="thr-stat-val">${pm.mean_ual.toFixed(4)}</div><div class="thr-stat-lbl">Mean UAL</div></div>` +
+          `<div class="thr-stat"><div class="thr-stat-val">${(s.fg_ratio * 100).toFixed(2)}%</div><div class="thr-stat-lbl">Foreground Area</div></div>` +
+          `<div class="thr-stat"><div class="thr-stat-val">HTTP Only</div><div class="thr-stat-lbl">Live Sweep</div></div>`;
         footInput.textContent = `[${s.dataset_display}] ${s.stem} (${w}×${h}, FG=${(s.fg_ratio * 100).toFixed(2)}%)`;
         footUal.textContent = `Mean UAL = ${pm.mean_ual.toFixed(4)} (Inferno 0–1)`;
-        verifyBadge.textContent = "file:// 离线降级：使用预渲染 τ=0.50 静态误差图";
-        curveBox.innerHTML = `<p class="card-note">实时 256 阈值曲线需 HTTP 同源读取像素（运行 <code>python scripts/serve_preview.py --port 8080</code>）。</p>`;
+        verifyBadge.textContent = "Offline fallback: pre-rendered τ=0.50 error map";
+        curveBox.innerHTML = `<p class="sub-note">256-threshold live curve requires HTTP same-origin pixel access (run <code>python scripts/serve_preview.py --port 8080</code>).</p>`;
         return;
       }
 
@@ -667,7 +666,6 @@
       setControlsEnabled(true);
       const outImgData = cErr.getContext("2d").createImageData(w, h);
 
-      // Single O(N) pass builds exact 256-threshold curves + MAE in <2ms!
       const histFg = new Uint32Array(256);
       const histBg = new Uint32Array(256);
       let totalFg = 0;
@@ -710,7 +708,7 @@
       state = { sample: s, w, h, prob, gt, origRGBA, outImgData, tpCurve, fpCurve, fnCurve, iouCurve, f1Curve, mae };
       footInput.textContent = `[${s.dataset_display}] ${s.stem} (${w}×${h}, FG=${(s.fg_ratio * 100).toFixed(2)}%)`;
       footUal.textContent = `Mean UAL = ${s.metrics_by_model.PvtV2B2_ZoomNeXt.mean_ual.toFixed(4)} (Inferno 0–1)`;
-      verifyBadge.textContent = `✓ 浏览器 τ=0.50 实时算得 IoU=${iouCurve[128].toFixed(4)} vs 归档 JSON=${jsonIou.toFixed(4)} (差=${diff.toExponential(1)})`;
+      verifyBadge.textContent = `Live τ=0.50 IoU=${iouCurve[128].toFixed(4)} vs JSON=${jsonIou.toFixed(4)} (Δ=${diff.toExponential(1)})`;
 
       slider.value = "128";
       renderAtThreshold(128);
@@ -720,7 +718,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `pill-btn${s.role === "failure" ? " is-fail" : ""}`;
-      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${s.role === "failure" ? " (失败)" : ""}`;
+      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${s.role === "failure" ? " (Failure)" : ""}`;
       btn.addEventListener("click", () => loadSample(i));
       pillsEl.appendChild(btn);
     });
@@ -743,21 +741,21 @@
       viewMode = "error";
       btnErr.classList.add("active");
       btnOvl.classList.remove("active");
-      midHeader.textContent = "实时二值误差诊断 (绿=TP / 红=FP / 蓝=FN / 灰=TN)";
+      midHeader.textContent = "Binary Error (TP / FP / FN / TN)";
       renderAtThreshold(parseInt(slider.value, 10));
     });
     btnOvl.addEventListener("click", () => {
       viewMode = "overlay";
       btnOvl.classList.add("active");
       btnErr.classList.remove("active");
-      midHeader.textContent = "原图半透明叠加视图 (绿=命中 / 红=误检 / 蓝=漏检)";
+      midHeader.textContent = "Overlay (TP / FP / FN on Input)";
       renderAtThreshold(parseInt(slider.value, 10));
     });
 
     btnSweep.addEventListener("click", () => {
       if (!state) return;
       if (sweepTimer) { stopSweep(); return; }
-      btnSweep.textContent = "⏸ 暂停扫描";
+      btnSweep.textContent = "Pause Sweep";
       btnSweep.classList.add("active");
       let t = parseInt(slider.value, 10) || 0;
       sweepTimer = setInterval(() => {
@@ -777,7 +775,6 @@
       obs.observe(sectionEl);
     }
 
-    // Default to index 1 (camourflage_00478) or 0 (animal-71)
     loadSample(1);
   }
 

@@ -3,365 +3,331 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZoomNeXt — 伪装目标检测交互式项目主页（IEEE TPAMI 2024 本地复现与补充实验）</title>
-  <meta name="description" content="ZoomNeXt: A Unified Collaborative Pyramid Network for Camouflaged Object Detection (IEEE TPAMI 2024) — 课程复现、多尺度干预补充实验、MHSIU/RGPU 机理探针与交互式项目展示页。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F766E'/%3E%3Ccircle cx='14' cy='14' r='6.5' fill='none' stroke='%23FFFFFF' stroke-width='2.6'/%3E%3Cpath d='M19 19 L25.5 25.5' stroke='%235EEAD4' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>ZoomNeXt: A Unified Collaborative Pyramid Network for Camouflaged Object Detection</title>
+  <meta name="description" content="ZoomNeXt (IEEE TPAMI 2024) — Independent local reproduction, inference-time multi-scale sensitivity analysis, MHSIU/RGPU mechanism probes, and interactive project page." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316181D'/%3E%3Ccircle cx='14' cy='14' r='6.2' fill='none' stroke='%23FFFFFF' stroke-width='2.4'/%3E%3Cpath d='M18.8 18.8 L25 25' stroke='%2360A5FA' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <!-- Sticky Top Navigation -->
+  <!-- Minimal Research Top Navigation (LoopViM-inspired) -->
   <header class="top-nav" id="top-nav">
-    <div class="container nav-inner">
-      <a class="nav-brand" href="#hero">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span>ZoomNeXt</span>
-        <span class="brand-tag">TPAMI 2024</span>
-      </a>
-      <button class="nav-toggle" id="nav-toggle" aria-label="切换导航菜单" aria-expanded="false">☰</button>
+    <div class="nav-wrap">
+      <a class="nav-brand" href="#hero">ZoomNeXt</a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="切换导航菜单" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
       <nav class="nav-links" id="nav-links" aria-label="页面导航">
-        <a href="#spot-lab">眼力挑战</a>
-        <a href="#method-anim">条件路由动画</a>
-        <a href="#zoom-lab">多尺度干预</a>
-        <a href="#mechanism-lab">机理探针</a>
-        <a href="#threshold-lab">阈值实验室</a>
-        <a href="#video-gallery">视频展厅</a>
-        <a href="#benchmarks">定量复现</a>
-        <a href="#grids-gallery">图集与引用</a>
+        <a href="#spot-lab">Demo</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#method-anim">Method</a>
+        <a href="#zoom-lab">Multi-Scale</a>
+        <a href="#mechanism-lab">Mechanism</a>
+        <a href="#threshold-lab">Threshold</a>
+        <a href="#video-gallery">Videos</a>
+        <a href="#benchmarks">Results</a>
+        <a href="#bibtex">BibTeX</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <!-- 1. HERO & TL;DR -->
+    <!-- 1. CLASSIC ACADEMIC HERO (MoTHer / Nerfies Purity) -->
     <section class="hero-section" id="hero">
-      <div class="container">
-        <div class="hero-badges">
-          <span class="badge badge-venue">IEEE TPAMI 2024 · Vol. 46, No. 12</span>
-          <span class="badge badge-course">深度学习课程项目主页 · 本地复现与原创扩展</span>
-          <span class="badge badge-verified" id="hero-repo-badge">官方主干源码零修改</span>
-        </div>
-
+      <div class="container prose-wide">
+        <p class="hero-venue">IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI), 2024</p>
         <h1 class="hero-title" id="paper-title">
           ZoomNeXt: A Unified Collaborative Pyramid Network for Camouflaged Object Detection
         </h1>
         <p class="hero-subtitle-zh">
-          仿人眼「缩放观察」的图像与视频统一协同金字塔伪装目标检测网络 —— 本地实机复现、多尺度干预诊断与机理交互展示
+          仿人眼三尺度缩放观察与条件时序差分路由的图像 / 视频统一伪装目标检测网络
         </p>
 
         <div class="hero-authors" id="paper-authors"></div>
         <p class="hero-affiliations" id="paper-affiliations"></p>
+        <p class="hero-meta-line">
+          Local Reproduction &amp; Supplementary Analysis · <span id="hero-repo-badge">Upstream Unmodified</span>
+        </p>
 
         <div class="hero-actions" id="paper-links">
-          <!-- Populated dynamically from site_data.json -->
+          <!-- Populated dynamically from site_data.json with monoline SVG icons -->
+        </div>
+      </div>
+
+      <!-- 2. IMMEDIATE FRAMELESS INTERACTIVE TEASER (AVSR-Diff / LoopViM Style) -->
+      <div class="container media-wide teaser-block" id="spot-lab">
+        <p class="teaser-hint">
+          点击原图定位伪装目标（实时对照无损真值判分） · 拖动中线对比多骨干与热力图层 · 开启 2.5× 放大镜查看边缘细节
+        </p>
+
+        <div class="slider-viewport-wrap">
+          <div class="slider-stage" id="slider-stage">
+            <canvas id="slider-canvas-left" class="slider-canvas"></canvas>
+            <div class="slider-clip" id="slider-clip">
+              <canvas id="slider-canvas-right" class="slider-canvas"></canvas>
+            </div>
+            <div class="slider-divider" id="slider-divider" role="slider" tabindex="0" aria-label="左右对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="slider-handle" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/></svg>
+              </div>
+            </div>
+            <div class="guess-pin hidden" id="guess-pin"></div>
+            <div class="loupe-lens hidden" id="loupe-lens">
+              <canvas id="loupe-canvas" width="168" height="168"></canvas>
+            </div>
+          </div>
         </div>
 
-        <div class="tldr-card">
-          <div class="tldr-label">TL;DR 核心贡献</div>
-          <p class="tldr-text">
-            伪装目标（Camouflaged Object）在颜色、纹理上与背景高度融合，单一尺度难以同时捕捉<strong>局部细微边缘</strong>与<strong>全局语义上下文</strong>。
-            <strong>ZoomNeXt</strong> 模仿人类“拉近看细节、拉远看全局”的观察策略，通过共享三尺度金字塔（<code>0.5× / 1.0× / 1.5×</code>）、
-            <strong>多头尺度集成单元（MHSIU）</strong>、<strong>丰富粒度感知单元（RGPU + 时序差分条件路由）</strong>与<strong>不确定性感知损失（UAL）</strong>，
-            首次在同一网络架构内无缝统一静态图像（ICOD）与动态视频（VCOD）伪装目标检测。
-          </p>
+        <!-- Clean status & segmented controls strictly below image bounds -->
+        <div class="guess-banner" id="guess-banner">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="guess-status-text">点击上方图像任意位置猜测伪装目标所在区域，或拖动分隔线对比模型预测。</span>
         </div>
 
-        <!-- 4 Live Single-Source KPI Cards -->
-        <div class="kpi-grid" id="hero-kpis"></div>
+        <div class="teaser-controls">
+          <div class="control-row">
+            <span class="control-label">Layer</span>
+            <div class="segmented-bar" id="slider-layer-tabs" role="tablist" aria-label="右侧揭晓图层">
+              <button type="button" class="seg-btn active" data-layer="spotlight">Spotlight</button>
+              <button type="button" class="seg-btn" data-layer="pvtv2b2">PVTv2-B2</button>
+              <button type="button" class="seg-btn" data-layer="effb4">EffB4</button>
+              <button type="button" class="seg-btn" data-layer="effb1">EffB1</button>
+              <button type="button" class="seg-btn" data-layer="ual">UAL</button>
+              <button type="button" class="seg-btn" data-layer="error">Error</button>
+              <button type="button" class="seg-btn" data-layer="gt">GT</button>
+            </div>
+            <div class="control-actions">
+              <button class="btn-subtle active" id="btn-guess-mode" type="button">Challenge</button>
+              <button class="btn-subtle" id="btn-loupe-toggle" type="button">2.5× Loupe: Off</button>
+              <button class="btn-subtle" id="btn-slider-reveal" type="button">Split 55%</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <span class="control-label">Scene</span>
+            <div class="sample-bar" id="slider-sample-pills" role="tablist" aria-label="选择伪装样例"></div>
+          </div>
+        </div>
+
+        <figcaption class="figure-caption" id="slider-meta-bar"></figcaption>
       </div>
     </section>
 
-    <!-- 2. INTERACTIVE LAB #1 (ABOVE ABSTRACT): SPOT-THE-CAMOUFLAGE & MULTI-BACKBONE SLIDER -->
-    <section class="section section-alt" id="spot-lab">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">交互体验 #1 · 置顶眼力挑战</span>
-          <h2 class="section-title">先靠肉眼找找看，再拉滑块让 ZoomNeXt 揭晓答案</h2>
-          <p class="section-desc">
-            第一步：点击下方原始伪装图像猜测目标位置（浏览器实时对比无损标注真值判分）；第二步：拖动中间分隔条对比多骨干复现结果、聚光轮廓揭示、UAL 极化热力图与误差图，或开启 <strong>2.5× 光学放大镜</strong> 审视边界细节。
-          </p>
-        </div>
+    <!-- 3. ABSTRACT & QUIET FACT STRIP (MoTHer Narrow Centered Prose + LoopViM Hairline Stats) -->
+    <section class="section section-tinted" id="abstract">
+      <div class="container prose-narrow">
+        <h2 class="section-heading centered">Abstract</h2>
+        <div class="heading-rule"></div>
+        <p class="abstract-text">
+          伪装目标在色彩、纹理与边界形态上与周围环境高度融为一体，单一感受野难以同时兼顾细微边缘细节与全局语义上下文。
+          <strong>ZoomNeXt</strong> 模拟人类“拉近审视纹理、拉远把握全局”的观察策略，构建共享三尺度输入金字塔（<code>0.5× / 1.0× / 1.5×</code>），通过<strong>多头尺度集成单元（MHSIU）</strong>自适应融合多尺度表征，由<strong>丰富粒度感知单元（RGPU）</strong>配合构造期按帧数 <code>num_frames</code> 实例化的时序差分旁路，在同一网络框架内统一静态图像（ICOD）与视频序列（VCOD）伪装检测，并借助<strong>不确定性感知损失（UAL）</strong>推动预测概率向两极分化。
+        </p>
+        <p class="abstract-text">
+          本页面基于官方未修改源码在单卡 RTX 4060 上完成全部公开静态权重的推理复现、三组推理期补充实验与真实失败剖析，所有指标均由单源归档 <code>site_data.json</code> 动态驱动，并透明披露未复现边界。
+        </p>
 
-        <div class="pill-bar" id="slider-sample-pills" role="tablist" aria-label="选择伪装样例"></div>
-
-        <div class="lab-card">
-          <div class="lab-toolbar">
-            <div class="toolbar-group">
-              <label class="toolbar-label" for="slider-layer-select">右侧揭晓图层：</label>
-              <select class="select-input" id="slider-layer-select">
-                <option value="spotlight">聚光轮廓揭示（PVTv2-B2 · 实时合成）</option>
-                <option value="pvtv2b2">ZoomNeXt (本地复现 · PVTv2-B2 概率图)</option>
-                <option value="effb4">ZoomNeXt (本地复现 · EffB4 概率图)</option>
-                <option value="effb1">ZoomNeXt (本地复现 · EffB1 概率图)</option>
-                <option value="ual">UAL 输出极化热力图 1-|2p-1|²</option>
-                <option value="error">二值误差诊断 (绿TP / 红FP / 蓝FN)</option>
-                <option value="gt">标注真值 (Ground Truth)</option>
-              </select>
-            </div>
-            <div class="toolbar-group">
-              <button class="btn-chip active" id="btn-guess-mode" type="button">🎯 眼力挑战模式</button>
-              <button class="btn-chip" id="btn-loupe-toggle" type="button">🔍 2.5× 放大镜：关</button>
-              <button class="btn-chip" id="btn-slider-reveal" type="button">↔ 立即拉半揭晓</button>
-            </div>
-          </div>
-
-          <div class="guess-banner" id="guess-banner">
-            <span class="guess-icon">👆</span>
-            <span id="guess-status-text">点击下方图像中的任意位置，猜猜伪装目标藏在哪里！也可以直接拖动滑块查看模型预测。</span>
-          </div>
-
-          <div class="slider-viewport-wrap">
-            <div class="slider-stage" id="slider-stage">
-              <canvas id="slider-canvas-left" class="slider-canvas"></canvas>
-              <div class="slider-clip" id="slider-clip">
-                <canvas id="slider-canvas-right" class="slider-canvas"></canvas>
-              </div>
-              <div class="slider-divider" id="slider-divider" role="slider" tabindex="0" aria-label="左右对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="slider-handle">⇄</div>
-              </div>
-              <div class="guess-pin hidden" id="guess-pin"></div>
-              <div class="loupe-lens hidden" id="loupe-lens">
-                <canvas id="loupe-canvas" width="168" height="168"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Strictly outside image bounds: zero occlusion caption & metrics -->
-          <div class="slider-meta-bar" id="slider-meta-bar"></div>
-        </div>
+        <!-- Quiet Typographic Fact Strip (no flashy KPI boxes) -->
+        <div class="fact-strip" id="hero-kpis"></div>
       </div>
     </section>
 
-    <!-- 3. ABSTRACT & ORIGINAL INTERACTIVE ARCHITECTURE / CONDITIONAL ROUTING ANIMATION -->
+    <!-- 4. METHOD: MINIMALIST INTERACTIVE SVG ARCHITECTURE (LoopViM Wireframe Craft) -->
     <section class="section" id="method-anim">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">核心方法 · 原创动态架构演示（加分项 #3）</span>
-          <h2 class="section-title">图像 / 视频统一协同金字塔与时序差分条件路由</h2>
-          <p class="section-desc">
-            下方的原创交互式流程图展示 ZoomNeXt 如何以统一网络框架按构造参数 <code>num_frames</code> 分别实例化静态图像（<code>T=1</code>）与视频序列（<code>T=5</code>）配置（两者为不同实例化模型而非单权重热切）。
-            切换示意模式可对比 RGPU 内部<strong>时序差分旁路</strong>在 <code>T=1</code> 下的恒等直通与 <code>T=5</code> 下的激活路径，点击任意模块可查看公式、源码位置与本机实测证据。
-          </p>
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading"><em>Method</em>: Unified Pyramid &amp; Conditional Routing</h2>
+        <p class="section-lead">
+          下方交互示意图展示 ZoomNeXt 如何以统一网络框架、按构造参数 <code>num_frames</code> 分别实例化静态图像（<code>T=1</code>）与视频序列（<code>T=5</code>）配置（对应不同初始化模型而非单权重运行时热切）。切换配置可观察 <code>DifferenceAwareOps</code> 旁路在 <code>T=1</code> 下的恒等直通与 <code>T=5</code> 下的时序差分路径，点击任意模块查看公式、源码位置与本机实测数据。
+        </p>
+      </div>
+
+      <div class="container media-wide">
+        <div class="toolbar-minimal">
+          <div class="segmented-bar" role="group" aria-label="架构配置切换">
+            <button class="seg-btn active" id="arch-mode-image" type="button" data-mode="image">Static Image (ICOD · T = 1)</button>
+            <button class="seg-btn" id="arch-mode-video" type="button" data-mode="video">Video Sequence (VCOD · T = 5)</button>
+          </div>
+          <span class="status-inline" id="arch-status-pill">Configuration: T = 1 static instantiation</span>
         </div>
 
-        <div class="lab-card">
-          <div class="lab-toolbar">
-            <div class="mode-switch" role="group" aria-label="架构模式切换">
-              <button class="mode-btn active" id="arch-mode-image" type="button" data-mode="image">
-                📷 静态图像模式 (ICOD · T = 1)
-              </button>
-              <button class="mode-btn" id="arch-mode-video" type="button" data-mode="video">
-                🎬 视频序列模式 (VCOD · T = 5)
-              </button>
-            </div>
-            <div class="toolbar-group">
-              <span class="mode-status-pill" id="arch-status-pill">当前：T = 1 静态分支，DifferenceAwareOps 自动休眠（恒等直通）</span>
-            </div>
-          </div>
+        <div class="svg-stage" id="arch-svg-container">
+          <svg id="arch-svg" viewBox="0 0 1120 416" class="arch-svg" role="img" aria-label="ZoomNeXt 统一条件路由交互架构图">
+            <defs>
+              <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1f2329" />
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0066cc" />
+              </marker>
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9ca3af" />
+              </marker>
+            </defs>
 
-          <div class="svg-stage" id="arch-svg-container">
-            <!-- Hand-crafted Interactive SVG Architecture Diagram -->
-            <svg id="arch-svg" viewBox="0 0 1120 420" class="arch-svg" role="img" aria-label="ZoomNeXt 统一条件路由交互架构图">
-              <defs>
-                <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
-                </marker>
-                <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
-                </marker>
-                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
-                </marker>
-                <linearGradient id="grad-teal" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#F0FDFA" />
-                  <stop offset="100%" stop-color="#CCFBF1" />
-                </linearGradient>
-                <linearGradient id="grad-amber" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFBEB" />
-                  <stop offset="100%" stop-color="#FEF3C7" />
-                </linearGradient>
-                <linearGradient id="grad-slate" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#F8FAFC" />
-                  <stop offset="100%" stop-color="#E2E8F0" />
-                </linearGradient>
-              </defs>
+            <rect x="0" y="0" width="1120" height="416" rx="10" fill="#ffffff" />
 
-              <!-- Background subtle grid -->
-              <rect x="0" y="0" width="1120" height="420" rx="14" fill="#FAFBFD" />
+            <!-- Stage 1: Triplet Pyramid Input -->
+            <g class="arch-node active-node" data-node="triplet" tabindex="0" role="button" aria-label="共享三尺度金字塔输入">
+              <rect x="24" y="40" width="166" height="236" rx="10" fill="#fafbfc" stroke="#cbd5e1" stroke-width="1.4" />
+              <text x="107" y="66" text-anchor="middle" class="svg-node-title">1. Triplet Pyramid</text>
+              <text x="107" y="84" text-anchor="middle" class="svg-node-sub">Zoom Out / Main / In</text>
+              <rect x="50" y="100" width="114" height="35" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.2" />
+              <text x="107" y="121" text-anchor="middle" class="svg-chip-text">0.5× Out (192²)</text>
+              <rect x="40" y="145" width="134" height="38" rx="6" fill="#ffffff" stroke="#1f2329" stroke-width="1.5" />
+              <text x="107" y="168" text-anchor="middle" class="svg-chip-text bold">1.0× Main (384²)</text>
+              <rect x="34" y="193" width="146" height="40" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.2" />
+              <text x="107" y="217" text-anchor="middle" class="svg-chip-text">1.5× In (576²)</text>
+              <text x="107" y="260" text-anchor="middle" class="svg-badge-txt" id="svg-input-frames-lbl">Input: T = 1 static image</text>
+            </g>
 
-              <!-- Stage 1: Triplet Pyramid Input -->
-              <g class="arch-node active-node" data-node="triplet" tabindex="0" role="button" aria-label="共享三尺度金字塔输入">
-                <rect x="24" y="42" width="166" height="236" rx="12" fill="url(#grad-teal)" stroke="#0F766E" stroke-width="2" />
-                <text x="107" y="68" text-anchor="middle" class="svg-node-title">① 三尺度输入金字塔</text>
-                <text x="107" y="86" text-anchor="middle" class="svg-node-sub">Zoom Out / Main / In</text>
-                <!-- 0.5x -->
-                <rect x="52" y="102" width="110" height="36" rx="6" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4" />
-                <text x="107" y="124" text-anchor="middle" class="svg-chip-text">0.5× 缩小 (192²)</text>
-                <!-- 1.0x -->
-                <rect x="42" y="148" width="130" height="40" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="2" />
-                <text x="107" y="172" text-anchor="middle" class="svg-chip-text bold">1.0× 主尺度 (384²)</text>
-                <!-- 1.5x -->
-                <rect x="34" y="198" width="146" height="42" rx="6" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4" />
-                <text x="107" y="223" text-anchor="middle" class="svg-chip-text">1.5× 放大 (576²)</text>
-                <text x="107" y="264" text-anchor="middle" class="svg-badge-txt" id="svg-input-frames-lbl">输入张量：1 帧静态图</text>
+            <!-- Flow Arrows 1 -> 2 -->
+            <path d="M 190 118 L 236 118" class="flow-line" marker-end="url(#arrow-ink)" />
+            <path d="M 190 164 L 236 164" class="flow-line" marker-end="url(#arrow-ink)" />
+            <path d="M 190 213 L 236 213" class="flow-line" marker-end="url(#arrow-ink)" />
+
+            <!-- Stage 2: Shared Triplet Encoder -->
+            <g class="arch-node" data-node="encoder" tabindex="0" role="button" aria-label="共享特征编码器">
+              <rect x="242" y="52" width="150" height="212" rx="10" fill="#fafbfc" stroke="#cbd5e1" stroke-width="1.4" />
+              <text x="317" y="80" text-anchor="middle" class="svg-node-title">2. Shared Encoder</text>
+              <text x="317" y="99" text-anchor="middle" class="svg-node-sub">Shared Weights · 3 Scales</text>
+              <rect x="258" y="116" width="118" height="32" rx="6" fill="#ffffff" stroke="#d1d5db" />
+              <text x="317" y="136" text-anchor="middle" class="svg-chip-text bold" id="svg-encoder-chip">PVTv2-B2 / EffB4 / B1</text>
+              <rect x="258" y="158" width="118" height="34" rx="6" fill="#ffffff" stroke="#d1d5db" />
+              <text x="317" y="179" text-anchor="middle" class="svg-chip-text">SimpleASPP + 64ch</text>
+              <text x="317" y="218" text-anchor="middle" class="svg-mini-note">Multi-level Pyramid</text>
+              <text x="317" y="236" text-anchor="middle" class="svg-mini-note">c2 (96²) ~ c5 (12²)</text>
+            </g>
+
+            <path d="M 392 158 L 438 158" class="flow-line" marker-end="url(#arrow-ink)" />
+
+            <!-- Stage 3: MHSIU -->
+            <g class="arch-node" data-node="mhsiu" tabindex="0" role="button" aria-label="多头尺度集成单元 MHSIU">
+              <rect x="444" y="40" width="194" height="236" rx="10" fill="#fafbfc" stroke="#cbd5e1" stroke-width="1.4" />
+              <text x="541" y="66" text-anchor="middle" class="svg-node-title">3. MHSIU</text>
+              <text x="541" y="84" text-anchor="middle" class="svg-node-sub">4-Head × 3 Mixed Branches</text>
+              <rect x="460" y="98" width="162" height="34" rx="6" fill="#ffffff" stroke="#d1d5db" />
+              <text x="541" y="119" text-anchor="middle" class="svg-chip-text">1.5× Max+Avg Downsample</text>
+              <rect x="460" y="140" width="162" height="34" rx="6" fill="#ffffff" stroke="#d1d5db" />
+              <text x="541" y="161" text-anchor="middle" class="svg-chip-text">0.5× Bilinear Upsample</text>
+              <rect x="454" y="182" width="174" height="44" rx="6" fill="#1f2329" />
+              <text x="541" y="201" text-anchor="middle" class="svg-white-text">initial_merge + 4-Head</text>
+              <text x="541" y="218" text-anchor="middle" class="svg-white-sub">Σb A(m,b) = 1.0 Softmax</text>
+              <text x="541" y="254" text-anchor="middle" class="svg-mini-note" id="svg-mhsiu-div-note">siu_5 → siu_2 Head Div. 3.57×</text>
+            </g>
+
+            <path d="M 638 158 L 682 158" class="flow-line" marker-end="url(#arrow-ink)" />
+
+            <!-- Stage 4: RGPU + Conditional Temporal Bypass -->
+            <g class="arch-node" data-node="rgpu" tabindex="0" role="button" aria-label="丰富粒度感知单元 RGPU">
+              <rect x="688" y="32" width="230" height="252" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="803" y="58" text-anchor="middle" class="svg-node-title">4. RGPU Decoder</text>
+              <text x="803" y="76" text-anchor="middle" class="svg-node-sub">G=6 Cascaded Conv + Channel Gate</text>
+
+              <rect x="706" y="90" width="194" height="62" rx="7" fill="#f8f9fb" stroke="#d1d5db" stroke-width="1.2" />
+              <text x="803" y="112" text-anchor="middle" class="svg-chip-text bold">G=6 组独立卷积通道级联</text>
+              <text x="803" y="131" text-anchor="middle" class="svg-mini-note">g1 → g2 → ... → g6 + Softmax Gate</text>
+              <text x="803" y="145" text-anchor="middle" class="svg-mini-note">跨层解码：hmu_5 (12²) → hmu_2 (96²)</text>
+
+              <!-- Conditional Gate -->
+              <polygon points="803,162 868,182 803,202 738,182" fill="#f8f9fb" stroke="#1f2329" stroke-width="1.4" id="svg-cond-diamond" />
+              <text x="803" y="186" text-anchor="middle" class="svg-chip-text bold" id="svg-cond-text">num_frames &gt; 1 ?</text>
+
+              <!-- Static identity path (right corridor, zero overlap) -->
+              <path d="M 868 182 L 904 182 L 904 244 L 876 244" fill="none" stroke="#1f2329" stroke-width="1.8" id="svg-static-bypass" />
+              <text x="899" y="214" text-anchor="end" class="svg-mini-note" id="svg-static-lbl">T=1 恒等</text>
+
+              <!-- Fuse node (shifted right of left temporal tracks) -->
+              <rect x="742" y="222" width="134" height="44" rx="7" fill="#1f2329" />
+              <text x="809" y="241" text-anchor="middle" class="svg-white-text">Residual + 3×3 Conv</text>
+              <text x="809" y="257" text-anchor="middle" class="svg-white-sub">f_RGPU = ReLU(out + x)</text>
+            </g>
+
+            <!-- Conditional Temporal Bypass Sub-Box (Left dual corridor, zero crossing!) -->
+            <g class="arch-node temporal-box dormant" id="svg-temporal-module" data-node="temporal" tabindex="0" role="button" aria-label="时序差分条件路由分支">
+              <path d="M 738 182 L 698 182 L 698 306" class="temporal-flow-line" id="svg-temp-in" marker-end="url(#arrow-muted)" />
+              <path d="M 720 306 L 720 244 L 742 244" class="temporal-flow-line" id="svg-temp-out" marker-end="url(#arrow-muted)" />
+
+              <rect x="392" y="306" width="526" height="90" rx="10" fill="#f8f9fb" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 4" id="svg-temp-rect" />
+              <text x="655" y="330" text-anchor="middle" class="svg-node-title" id="svg-temp-title">DifferenceAwareOps（当前为 T=1 恒等直通态）</text>
+              <text x="655" y="352" text-anchor="middle" class="svg-chip-text" id="svg-temp-formula">
+                X = shift(f̄) − f̄  →  Intra-Frame Multi-Channel Self-Attn  →  T×3×3 Temporal Conv
+              </text>
+              <g id="svg-frame-chips" opacity="0.45">
+                <rect x="456" y="364" width="58" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text x="485" y="379" text-anchor="middle" class="svg-mini-note">Frame t₁</text>
+                <rect x="526" y="364" width="58" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text x="555" y="379" text-anchor="middle" class="svg-mini-note">Frame t₂</text>
+                <rect x="596" y="364" width="58" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text x="625" y="379" text-anchor="middle" class="svg-mini-note">Frame t₃</text>
+                <rect x="666" y="364" width="58" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text x="695" y="379" text-anchor="middle" class="svg-mini-note">Frame t₄</text>
+                <rect x="736" y="364" width="58" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text x="765" y="379" text-anchor="middle" class="svg-mini-note">Frame t₅</text>
+                <text x="842" y="379" text-anchor="middle" class="svg-mini-note" id="svg-shift-badge">Cyclic Shift Diff</text>
               </g>
+            </g>
 
-              <!-- Flow Arrows 1 -> 2 -->
-              <path d="M 190 120 L 236 120" class="flow-line flow-active" marker-end="url(#arrow-teal)" />
-              <path d="M 190 168 L 236 168" class="flow-line flow-active" marker-end="url(#arrow-teal)" />
-              <path d="M 190 219 L 236 219" class="flow-line flow-active" marker-end="url(#arrow-teal)" />
+            <path d="M 918 158 L 952 158" class="flow-line" marker-end="url(#arrow-ink)" />
 
-              <!-- Stage 2: Shared Triplet Encoder -->
-              <g class="arch-node" data-node="encoder" tabindex="0" role="button" aria-label="共享特征编码器">
-                <rect x="242" y="54" width="150" height="212" rx="12" fill="#FFFFFF" stroke="#334155" stroke-width="1.8" />
-                <text x="317" y="82" text-anchor="middle" class="svg-node-title">② 共享骨干编码器</text>
-                <text x="317" y="102" text-anchor="middle" class="svg-node-sub">权值共享 · 3 尺度并行</text>
-                <rect x="260" y="118" width="114" height="32" rx="6" fill="#F1F5F9" stroke="#94A3B8" />
-                <text x="317" y="138" text-anchor="middle" class="svg-chip-text" id="svg-encoder-chip">PVTv2-B2 / EffB4 / B1</text>
-                <rect x="260" y="160" width="114" height="34" rx="6" fill="#F1F5F9" stroke="#94A3B8" />
-                <text x="317" y="181" text-anchor="middle" class="svg-chip-text">SimpleASPP + 64ch</text>
-                <text x="317" y="220" text-anchor="middle" class="svg-mini-note">输出多级特征金字塔</text>
-                <text x="317" y="238" text-anchor="middle" class="svg-mini-note">c2(96²) ~ c5(12²)</text>
-              </g>
-
-              <!-- Flow Arrows 2 -> 3 -->
-              <path d="M 392 160 L 438 160" class="flow-line flow-active" marker-end="url(#arrow-teal)" />
-
-              <!-- Stage 3: MHSIU -->
-              <g class="arch-node" data-node="mhsiu" tabindex="0" role="button" aria-label="多头尺度集成单元 MHSIU">
-                <rect x="444" y="42" width="194" height="236" rx="12" fill="url(#grad-teal)" stroke="#0F766E" stroke-width="2" />
-                <text x="541" y="68" text-anchor="middle" class="svg-node-title">③ 多头尺度集成 MHSIU</text>
-                <text x="541" y="86" text-anchor="middle" class="svg-node-sub">4-Head × 3 混合交互分支</text>
-                <rect x="460" y="100" width="162" height="34" rx="6" fill="#FFFFFF" stroke="#0D9488" />
-                <text x="541" y="121" text-anchor="middle" class="svg-chip-text">1.5× Max+Avg 混合下采样</text>
-                <rect x="460" y="142" width="162" height="34" rx="6" fill="#FFFFFF" stroke="#0D9488" />
-                <text x="541" y="163" text-anchor="middle" class="svg-chip-text">0.5× 双线性上采样对齐</text>
-                <rect x="460" y="184" width="162" height="44" rx="6" fill="#0F766E" />
-                <text x="541" y="203" text-anchor="middle" class="svg-white-text">initial_merge + 4 头 Softmax</text>
-                <text x="541" y="220" text-anchor="middle" class="svg-white-sub">Σb A(m,b) = 1.0 加权融合</text>
-                <text x="541" y="256" text-anchor="middle" class="svg-mini-note" id="svg-mhsiu-div-note">siu_5 → siu_2 分工度提升</text>
-              </g>
-
-              <!-- Flow Arrows 3 -> 4 -->
-              <path d="M 638 160 L 682 160" class="flow-line flow-active" marker-end="url(#arrow-teal)" />
-
-              <!-- Stage 4: RGPU + Conditional Temporal Bypass -->
-              <g class="arch-node" data-node="rgpu" tabindex="0" role="button" aria-label="丰富粒度感知单元 RGPU">
-                <rect x="688" y="34" width="230" height="252" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="2" />
-                <text x="803" y="60" text-anchor="middle" class="svg-node-title">④ 丰富粒度感知单元 RGPU</text>
-                <text x="803" y="78" text-anchor="middle" class="svg-node-sub">6 组级联卷积 + 通道门控调制</text>
-
-                <!-- Static RGPU core -->
-                <rect x="706" y="92" width="194" height="62" rx="8" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5" />
-                <text x="803" y="114" text-anchor="middle" class="svg-chip-text bold">G=6 组独立卷积通道级联</text>
-                <text x="803" y="134" text-anchor="middle" class="svg-mini-note">g1 → g2 → ... → g6 + Softmax 调制</text>
-                <text x="803" y="148" text-anchor="middle" class="svg-mini-note">跨层解码：hmu_5 (12²) → hmu_2 (96²)</text>
-
-                <!-- Conditional Gate -->
-                <polygon points="803,164 868,184 803,204 738,184" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6" id="svg-cond-diamond" />
-                <text x="803" y="188" text-anchor="middle" class="svg-chip-text bold" id="svg-cond-text">构造配置: T &gt; 1 ?</text>
-
-                <!-- Static identity path (right corridor, zero overlap) -->
-                <path d="M 868 184 L 904 184 L 904 246 L 876 246" fill="none" stroke="#0F766E" stroke-width="2" id="svg-static-bypass" />
-                <text x="899" y="216" text-anchor="end" class="svg-mini-note" id="svg-static-lbl">T=1 恒等</text>
-
-                <!-- Fuse node (shifted cleanly right of left temporal tracks) -->
-                <rect x="742" y="224" width="134" height="44" rx="8" fill="#0F766E" />
-                <text x="809" y="243" text-anchor="middle" class="svg-white-text">残差融合 + 3×3 Conv</text>
-                <text x="809" y="259" text-anchor="middle" class="svg-white-sub">f_RGPU = ReLU(out + x)</text>
-              </g>
-
-              <!-- Conditional Temporal Bypass Sub-Box (Left dual corridor, zero box crossing!) -->
-              <g class="arch-node temporal-box dormant" id="svg-temporal-module" data-node="temporal" tabindex="0" role="button" aria-label="时序差分条件路由分支">
-                <path d="M 738 184 L 698 184 L 698 308" class="temporal-flow-line" id="svg-temp-in" marker-end="url(#arrow-muted)" />
-                <path d="M 720 308 L 720 246 L 742 246" class="temporal-flow-line" id="svg-temp-out" marker-end="url(#arrow-muted)" />
-
-                <rect x="392" y="308" width="526" height="90" rx="12" fill="url(#grad-slate)" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6 4" id="svg-temp-rect" />
-                <text x="655" y="332" text-anchor="middle" class="svg-node-title" id="svg-temp-title">⚡ 时序差分旁路（DifferenceAwareOps · 当前为 T=1 恒等态）</text>
-                <text x="655" y="354" text-anchor="middle" class="svg-chip-text" id="svg-temp-formula">
-                  X = shift(f̄) − f̄  →  帧内多通道自注意力 Z  →  T×3×3 时序扩散卷积（按构造参数 num_frames&gt;1 实例化）
-                </text>
-                <!-- Frame shift visual chips -->
-                <g id="svg-frame-chips" opacity="0.45">
-                  <rect x="456" y="366" width="58" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
-                  <text x="485" y="381" text-anchor="middle" class="svg-mini-note">Frame t₁</text>
-                  <rect x="526" y="366" width="58" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
-                  <text x="555" y="381" text-anchor="middle" class="svg-mini-note">Frame t₂</text>
-                  <rect x="596" y="366" width="58" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
-                  <text x="625" y="381" text-anchor="middle" class="svg-mini-note">Frame t₃</text>
-                  <rect x="666" y="366" width="58" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
-                  <text x="695" y="381" text-anchor="middle" class="svg-mini-note">Frame t₄</text>
-                  <rect x="736" y="366" width="58" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" />
-                  <text x="765" y="381" text-anchor="middle" class="svg-mini-note">Frame t₅</text>
-                  <text x="842" y="381" text-anchor="middle" class="svg-mini-note" id="svg-shift-badge">循环移位差分</text>
-                </g>
-              </g>
-
-              <!-- Flow Arrows 4 -> 5 -->
-              <path d="M 918 160 L 952 160" class="flow-line flow-active" marker-end="url(#arrow-teal)" />
-
-              <!-- Stage 5: Prediction & UAL -->
-              <g class="arch-node" data-node="ual" tabindex="0" role="button" aria-label="预测输出与 UAL 不确定性感知损失">
-                <rect x="958" y="54" width="140" height="212" rx="12" fill="url(#grad-amber)" stroke="#D97706" stroke-width="2" />
-                <text x="1028" y="82" text-anchor="middle" class="svg-node-title">⑤ 概率输出与 UAL</text>
-                <rect x="974" y="102" width="108" height="44" rx="6" fill="#FFFFFF" stroke="#D97706" />
-                <text x="1028" y="121" text-anchor="middle" class="svg-chip-text bold">Sigmoid 概率图 P</text>
-                <text x="1028" y="138" text-anchor="middle" class="svg-mini-note">P ∈ [0, 1]</text>
-                <rect x="974" y="158" width="108" height="58" rx="6" fill="#FFFFFF" stroke="#D97706" />
-                <text x="1028" y="177" text-anchor="middle" class="svg-chip-text bold">UAL 极化约束</text>
-                <text x="1028" y="194" text-anchor="middle" class="svg-mini-note">1 − |2p − 1|²</text>
-                <text x="1028" y="209" text-anchor="middle" class="svg-mini-note">余弦热身 λ(t)</text>
-                <text x="1028" y="242" text-anchor="middle" class="svg-mini-note">推向 0/1 极端值</text>
-                <text x="1028" y="256" text-anchor="middle" class="svg-mini-note">Fβ / Em 曲线平坦</text>
-              </g>
-            </svg>
-          </div>
-
-          <!-- Module Technical Inspector -->
-          <div class="arch-inspector" id="arch-inspector"></div>
+            <!-- Stage 5: Prediction & UAL -->
+            <g class="arch-node" data-node="ual" tabindex="0" role="button" aria-label="预测输出与 UAL 不确定性感知损失">
+              <rect x="958" y="52" width="140" height="212" rx="10" fill="#fafbfc" stroke="#cbd5e1" stroke-width="1.4" />
+              <text x="1028" y="80" text-anchor="middle" class="svg-node-title">5. Output &amp; UAL</text>
+              <rect x="974" y="100" width="108" height="44" rx="6" fill="#ffffff" stroke="#d1d5db" />
+              <text x="1028" y="119" text-anchor="middle" class="svg-chip-text bold">Sigmoid Prob P</text>
+              <text x="1028" y="136" text-anchor="middle" class="svg-mini-note">P ∈ [0, 1]</text>
+              <rect x="974" y="156" width="108" height="58" rx="6" fill="#ffffff" stroke="#d1d5db" />
+              <text x="1028" y="175" text-anchor="middle" class="svg-chip-text bold">UAL Penalty</text>
+              <text x="1028" y="192" text-anchor="middle" class="svg-mini-note">1 − |2p − 1|²</text>
+              <text x="1028" y="207" text-anchor="middle" class="svg-mini-note">Cosine λ(t)</text>
+              <text x="1028" y="238" text-anchor="middle" class="svg-mini-note">Polarizes p → 0/1</text>
+              <text x="1028" y="253" text-anchor="middle" class="svg-mini-note">Flat Fβ / Em curves</text>
+            </g>
+          </svg>
         </div>
+
+        <!-- Clean Hairline Module Specification Readout -->
+        <div class="arch-inspector" id="arch-inspector"></div>
       </div>
     </section>
 
-    <!-- 4. EXPERIMENT 3.1: INFERENCE-TIME MULTI-SCALE ZOOM & MHSIU INTERVENTION -->
-    <section class="section section-alt" id="zoom-lab">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">原创补充实验 3.1 · 推理期尺度干预</span>
-          <h2 class="section-title">去掉「放大 1.5×」或「缩小 0.5×」会发生什么？</h2>
-          <p class="section-desc" id="exp1-section-desc">
-            固定同一官方权重（明确区分于原文 Table V 150-epoch 重训），对三尺度金字塔输入与 MHSIU 空间注意力进行受控推理期干预，定量刻画已训练权重对各尺度输入的敏感性。
-          </p>
-        </div>
+    <!-- 5. SUPPLEMENTARY ANALYSIS 1: MULTI-SCALE INTERVENTION -->
+    <section class="section section-tinted" id="zoom-lab">
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading">Multi-Scale Sensitivity Analysis</h2>
+        <p class="section-lead" id="exp1-section-desc">
+          固定同一官方权重（明确区分于原文 Table V 150-epoch 重训），对三尺度金字塔输入与 MHSIU 空间注意力进行受控推理期干预，定量刻画已训练权重对各尺度输入的敏感性。
+        </p>
+        <div class="note-box" id="exp1-callout-finding"></div>
+      </div>
 
-        <div class="callout-finding" id="exp1-callout-finding"></div>
-
-        <!-- Visual Switcher for Experiment 3.1 -->
-        <div class="lab-card">
-          <div class="lab-toolbar">
-            <div class="pill-bar compact" id="exp1-sample-pills"></div>
-            <div class="pill-bar compact" id="exp1-cond-pills"></div>
+      <div class="container media-wide">
+        <div class="toolbar-minimal stacked">
+          <div class="control-row">
+            <span class="control-label">Sample</span>
+            <div class="sample-bar" id="exp1-sample-pills"></div>
           </div>
-
-          <div class="quad-compare-grid" id="exp1-compare-grid"></div>
-          <div class="caption-footer" id="exp1-compare-footer"></div>
+          <div class="control-row">
+            <span class="control-label">Condition</span>
+            <div class="segmented-bar wrap" id="exp1-cond-pills"></div>
+          </div>
         </div>
 
-        <!-- Interactive SVG Stratified Bar Chart -->
-        <div class="lab-card mt-24">
-          <div class="lab-toolbar">
+        <div class="quad-compare-grid" id="exp1-compare-grid"></div>
+        <p class="figure-caption" id="exp1-compare-footer"></p>
+
+        <!-- Stratified Chart & Three-Line Summary Table -->
+        <div class="sub-panel mt-32">
+          <div class="toolbar-minimal">
             <div>
-              <h3 class="card-subtitle">目标尺寸分层 IoU@0.5 退化柱状图（全 6 条件定量对比）</h3>
-              <p class="card-note">选择骨干网络与测试集，悬停或查看各尺度档位在不同干预条件下的精确退化幅度</p>
+              <h3 class="sub-heading">Target-Size Stratified IoU@0.5 across 6 Inference Conditions</h3>
+              <p class="sub-note">悬停柱条查看各尺度档位（&lt;2% / 2–15% / &gt;15%）相对官方三尺度基线的百分点 (pp) 与相对变化</p>
             </div>
-            <div class="toolbar-group">
-              <select class="select-input" id="exp1-chart-selector" aria-label="选择实验3.1数据集与骨干">
-                <option value="PvtV2B2_ZoomNeXt::cod10k_te">PVTv2-B2 × COD10K-TE (2,026 张)</option>
-                <option value="PvtV2B2_ZoomNeXt::camo_te">PVTv2-B2 × CAMO-TE (250 张)</option>
-                <option value="PvtV2B2_ZoomNeXt::chameleon">PVTv2-B2 × CHAMELEON (76 张)</option>
-                <option value="EffB4_ZoomNeXt::camo_te">EffB4 × CAMO-TE (250 张)</option>
-                <option value="EffB4_ZoomNeXt::chameleon">EffB4 × CHAMELEON (76 张)</option>
-              </select>
-            </div>
+            <select class="select-input" id="exp1-chart-selector" aria-label="选择实验3.1数据集与骨干">
+              <option value="PvtV2B2_ZoomNeXt::cod10k_te">PVTv2-B2 × COD10K-TE</option>
+              <option value="PvtV2B2_ZoomNeXt::camo_te">PVTv2-B2 × CAMO-TE</option>
+              <option value="PvtV2B2_ZoomNeXt::chameleon">PVTv2-B2 × CHAMELEON</option>
+              <option value="EffB4_ZoomNeXt::camo_te">EffB4 × CAMO-TE</option>
+              <option value="EffB4_ZoomNeXt::chameleon">EffB4 × CHAMELEON</option>
+            </select>
           </div>
           <div class="chart-wrap" id="exp1-stratified-chart"></div>
           <div class="table-scroll mt-16" id="exp1-summary-table"></div>
@@ -369,192 +335,176 @@
       </div>
     </section>
 
-    <!-- 5. EXPERIMENT 3.2: MHSIU 4-HEAD ATTENTION & RGPU FEATURE EVOLUTION -->
+    <!-- 6. SUPPLEMENTARY ANALYSIS 2: MHSIU & RGPU MECHANISM PROBES -->
     <section class="section" id="mechanism-lab">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">原创补充实验 3.2 · 模型内部机理探针</span>
-          <h2 class="section-title">透视 ZoomNeXt 内部：MHSIU 4 头分工与 RGPU 逐级聚焦</h2>
-          <p class="section-desc">
-            借助无侵入式 PyTorch Forward Hook，完整导出 <code>siu_5</code> 的 <strong>4-Head × 3-Branch</strong> 空间 Softmax 权重（呼应原文 Fig. 9）、融合前三尺度独立响应以及 <code>RGPU 5 → RGPU 2</code> 由粗到细的解码演化（呼应原文 Fig. 10，含失败诊断样例）。
-          </p>
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading">Internal Mechanism Probes: MHSIU &amp; RGPU</h2>
+        <p class="section-lead">
+          通过无侵入式 PyTorch Forward Hook 提取 <code>siu_5</code> 的 4-Head × 3 混合交互分支 Softmax 权重（呼应原文 Fig. 9）、融合前三尺度独立响应以及 <code>RGPU 5 → RGPU 2</code>（12² → 96²）逐级解码演化（呼应原文 Fig. 10，含失败诊断样例）。
+        </p>
+      </div>
+
+      <div class="container media-wide">
+        <div class="toolbar-minimal">
+          <div class="sample-bar" id="exp2-sample-pills"></div>
+          <div class="segmented-bar" role="tablist" aria-label="机理视图切换">
+            <button class="seg-btn active" id="exp2-tab-mhsiu" type="button">MHSIU 4×3 Attention</button>
+            <button class="seg-btn" id="exp2-tab-rgpu" type="button">RGPU 9-Stage Timeline</button>
+          </div>
         </div>
 
-        <div class="lab-card">
-          <div class="lab-toolbar">
-            <div class="pill-bar compact" id="exp2-sample-pills"></div>
-            <div class="mode-switch small">
-              <button class="mode-btn active" id="exp2-tab-mhsiu" type="button">MHSIU 4×3 空间注意力</button>
-              <button class="mode-btn" id="exp2-tab-rgpu" type="button">RGPU 逐级解码时间轴</button>
-            </div>
-          </div>
-
-          <!-- Panel A: MHSIU 4x3 Interactive Matrix -->
-          <div id="exp2-panel-mhsiu" class="mech-panel">
-            <div class="mech-split">
-              <div class="mech-left">
-                <div class="mech-ref-strip" id="exp2-ref-strip"></div>
-                <div class="mhsiu-matrix" id="exp2-mhsiu-matrix"></div>
-                <div class="viridis-legend">
-                  <span>0.00 (低权重)</span>
-                  <div class="viridis-bar"></div>
-                  <span>1.00 (高权重 · 跨 3 分支 Softmax 和 = 1.0)</span>
-                </div>
+        <!-- Panel A: MHSIU 4x3 Interactive Matrix -->
+        <div id="exp2-panel-mhsiu" class="mech-panel">
+          <div class="mech-split">
+            <div class="mech-left">
+              <div class="mech-ref-strip" id="exp2-ref-strip"></div>
+              <div class="mhsiu-matrix" id="exp2-mhsiu-matrix"></div>
+              <div class="viridis-legend">
+                <span>0.00</span>
+                <div class="viridis-bar"></div>
+                <span>1.00 (Softmax sum across 3 mixed branches = 1.0)</span>
               </div>
-              <div class="mech-right">
-                <div class="inspector-box" id="exp2-cell-inspector"></div>
-                <div class="stage-chart-box">
-                  <h4 class="mini-title">CHAMELEON (76 张) 跨层头分工演化</h4>
-                  <p class="mini-desc" id="exp2-stage-desc">正在加载跨层统计数据…</p>
-                  <div id="exp2-stage-svg"></div>
-                </div>
+            </div>
+            <div class="mech-right">
+              <div class="inspector-box" id="exp2-cell-inspector"></div>
+              <div class="stage-chart-box">
+                <h4 class="mini-title">Cross-Stage Head Specialization (CHAMELEON, N=76)</h4>
+                <p class="mini-desc" id="exp2-stage-desc">Loading stage statistics…</p>
+                <div id="exp2-stage-svg"></div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Panel B: RGPU Scrubber Timeline -->
-          <div id="exp2-panel-rgpu" class="mech-panel hidden">
-            <div class="timeline-controls">
-              <button class="btn-chip" id="rgpu-play-btn" type="button">▶ 自动播放演化</button>
-              <input type="range" id="rgpu-scrubber" min="0" max="8" value="0" step="1" class="range-slider" aria-label="解码演进阶段滑块" />
-              <span class="stage-badge" id="rgpu-stage-label">阶段 1/9</span>
-            </div>
-            <div class="rgpu-showcase">
-              <div class="rgpu-main-pair" id="rgpu-main-pair"></div>
-              <div class="rgpu-strip" id="rgpu-thumb-strip"></div>
-            </div>
-            <p class="card-note mt-12">
-              说明：融合前三尺度图取自 <code>siu_5.conv_s / conv_m / conv_l</code>，RGPU 图取自 <code>hmu_5 → hmu_2</code>（通道 RMS 能量按单图归一化至 [0,1] 展示相对激活聚焦过程）；探针采用 <code>bs=1</code> 归一化，与官方 <code>bs=4</code> 单图 IoU 存在 ≤0.0002 微差。
-            </p>
+        <!-- Panel B: RGPU Scrubber Timeline -->
+        <div id="exp2-panel-rgpu" class="mech-panel hidden">
+          <div class="timeline-controls">
+            <button class="btn-subtle" id="rgpu-play-btn" type="button">Play Sequence</button>
+            <input type="range" id="rgpu-scrubber" min="0" max="8" value="0" step="1" class="range-slider" aria-label="解码演进阶段滑块" />
+            <span class="stage-badge" id="rgpu-stage-label">Stage 1/9</span>
           </div>
+          <div class="rgpu-showcase">
+            <div class="rgpu-main-pair" id="rgpu-main-pair"></div>
+            <div class="rgpu-strip" id="rgpu-thumb-strip"></div>
+          </div>
+          <p class="figure-caption mt-12">
+            融合前三尺度取自 <code>siu_5.conv_s / conv_m / conv_l</code>，RGPU 演化取自 <code>hmu_5 → hmu_2</code>（通道 RMS 能量按单图归一化至 [0,1]）；探针采用 <code>bs=1</code>，与官方 <code>bs=4</code> 单图 IoU 存在 ≤0.0002 微差。
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- 6. LIVE CLIENT-SIDE CANVAS THRESHOLD & UAL POLARIZATION LAB -->
-    <section class="section section-alt" id="threshold-lab">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">交互体验 #2 · 纯前端 Canvas 实时计算实验室</span>
-          <h2 class="section-title">连续阈值 τ 与 UAL 输出极化实时诊断实验室</h2>
-          <p class="section-desc">
-            浏览器直接读取无损 8-bit 预测概率图 <code>P</code> 与标注真值 <code>GT</code>：拖动阈值 <code>τ ∈ [0, 1]</code> 实时逐像素计算
-            <code>TP / FP / FN / TN</code>、<code>IoU(τ)</code> 与 <code>F1(τ)</code>，观察已训练权重输出在宽阈值区间内的平坦表现——也可切换到失败样例 <code>Tiger-2887</code> 检验高自信低极化分数的漏检盲区。
-          </p>
+    <!-- 7. LIVE CLIENT-SIDE CANVAS THRESHOLD & UAL POLARIZATION LAB -->
+    <section class="section section-tinted" id="threshold-lab">
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading">Threshold Stability &amp; UAL Polarization Lab</h2>
+        <p class="section-lead">
+          浏览器直接读取无损 8-bit 预测概率图 <code>P</code> 与标注真值 <code>GT</code>，实时逐像素计算任意阈值 <code>τ ∈ [0, 1]</code> 下的 <code>IoU(τ)</code>、<code>F1(τ)</code>、精确率与召回率，观察已训练权重在宽阈值区间内的平坦性，并可通过失败样例 <code>Tiger-2887</code> 检验低极化分数与严重漏检并存的盲区。
+        </p>
+      </div>
+
+      <div class="container media-wide">
+        <div class="toolbar-minimal">
+          <div class="sample-bar" id="thr-sample-pills"></div>
+          <div class="control-actions">
+            <div class="segmented-bar">
+              <button class="seg-btn active" id="thr-view-error" type="button">Error Map</button>
+              <button class="seg-btn" id="thr-view-overlay" type="button">Overlay</button>
+            </div>
+            <button class="btn-subtle" id="thr-sweep-btn" type="button">Sweep τ</button>
+          </div>
         </div>
 
-        <div class="lab-card">
-          <div class="lab-toolbar">
-            <div class="pill-bar compact" id="thr-sample-pills"></div>
-            <div class="toolbar-group">
-              <button class="btn-chip active" id="thr-view-error" type="button">误差色块视图</button>
-              <button class="btn-chip" id="thr-view-overlay" type="button">原图轮廓叠加</button>
-              <button class="btn-chip" id="thr-sweep-btn" type="button">▶ 扫描 τ</button>
+        <div class="thr-control-row">
+          <div class="thr-slider-box">
+            <label for="thr-slider" class="thr-label">Threshold <strong id="thr-val-display">τ = 0.50</strong> <span class="mono-muted" id="thr-u8-display">(uint8 ≥ 128)</span></label>
+            <input type="range" id="thr-slider" min="0" max="255" value="128" step="1" class="range-slider" />
+          </div>
+          <div class="thr-quick-btns">
+            <button class="btn-mini" data-thr="26" type="button">τ = 0.10</button>
+            <button class="btn-mini" data-thr="128" type="button">τ = 0.50</button>
+            <button class="btn-mini" data-thr="230" type="button">τ = 0.90</button>
+          </div>
+        </div>
+
+        <div class="offline-notice hidden" id="thr-offline-notice"></div>
+        <div class="thr-metrics-strip" id="thr-metrics-strip"></div>
+
+        <div class="thr-canvas-grid">
+          <div class="thr-panel">
+            <div class="panel-header">Input</div>
+            <div class="panel-box"><canvas id="thr-canvas-input"></canvas></div>
+            <div class="panel-footer" id="thr-foot-input"></div>
+          </div>
+          <div class="thr-panel">
+            <div class="panel-header" id="thr-mid-header">Binary Error (TP / FP / FN / TN)</div>
+            <div class="panel-box"><canvas id="thr-canvas-error"></canvas></div>
+            <div class="panel-footer">
+              <span class="swatch sw-tp"></span>TP
+              <span class="swatch sw-fp"></span>FP
+              <span class="swatch sw-fn"></span>FN
+              <span class="swatch sw-tn"></span>TN
             </div>
           </div>
-
-          <div class="thr-control-row">
-            <div class="thr-slider-box">
-              <label for="thr-slider" class="thr-label">二值化阈值 <strong id="thr-val-display">τ = 0.50</strong> <span class="mono-muted" id="thr-u8-display">(uint8 ≥ 128)</span></label>
-              <input type="range" id="thr-slider" min="0" max="255" value="128" step="1" class="range-slider" />
-            </div>
-            <div class="thr-quick-btns">
-              <button class="btn-mini" data-thr="26" type="button">τ=0.10</button>
-              <button class="btn-mini" data-thr="128" type="button">τ=0.50 (标准)</button>
-              <button class="btn-mini" data-thr="230" type="button">τ=0.90</button>
-            </div>
+          <div class="thr-panel">
+            <div class="panel-header">UAL Polarization 1 − |2p − 1|² (Uncalibrated)</div>
+            <div class="panel-box"><canvas id="thr-canvas-ual"></canvas></div>
+            <div class="panel-footer" id="thr-foot-ual"></div>
           </div>
+        </div>
 
-          <div class="offline-notice hidden" id="thr-offline-notice"></div>
-          <div class="thr-metrics-strip" id="thr-metrics-strip"></div>
-
-          <div class="thr-canvas-grid">
-            <div class="thr-panel">
-              <div class="panel-header">原始图像 (Input)</div>
-              <div class="panel-box"><canvas id="thr-canvas-input"></canvas></div>
-              <div class="panel-footer" id="thr-foot-input"></div>
-            </div>
-            <div class="thr-panel">
-              <div class="panel-header" id="thr-mid-header">实时二值误差诊断 (绿=TP / 红=FP / 蓝=FN / 灰=TN)</div>
-              <div class="panel-box"><canvas id="thr-canvas-error"></canvas></div>
-              <div class="panel-footer">
-                <span class="swatch sw-tp"></span>TP
-                <span class="swatch sw-fp"></span>FP
-                <span class="swatch sw-fn"></span>FN
-                <span class="swatch sw-tn"></span>TN
-              </div>
-            </div>
-            <div class="thr-panel">
-              <div class="panel-header">UAL 输出极化图 1 − |2p − 1|²（由输出计算·未校准）</div>
-              <div class="panel-box"><canvas id="thr-canvas-ual"></canvas></div>
-              <div class="panel-footer" id="thr-foot-ual"></div>
-            </div>
+        <div class="thr-curve-box mt-16">
+          <div class="mini-header-row">
+            <span class="mini-title">Sample IoU(τ) &amp; F1(τ) across 256 Thresholds</span>
+            <span class="mono-muted" id="thr-verify-badge"></span>
           </div>
-
-          <div class="thr-curve-box mt-16">
-            <div class="mini-header-row">
-              <span class="mini-title">当前样本实时 IoU(τ) / F1(τ) 平坦度曲线（竖线同步跟踪 τ）</span>
-              <span class="mono-muted" id="thr-verify-badge"></span>
-            </div>
-            <div class="chart-wrap" id="thr-live-curve"></div>
-          </div>
+          <div class="chart-wrap" id="thr-live-curve"></div>
         </div>
       </div>
     </section>
 
-    <!-- 7. EXPERIMENT 3.3: CAD CAMOUFLAGED ANIMAL QUAD-SPLIT DEMO VIDEOS (BONUS #1) -->
+    <!-- 8. SUPPLEMENTARY ANALYSIS 3: CAD VIDEO RESULTS -->
     <section class="section" id="video-gallery">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">实验 3.3 · 实验结果对比视频展厅（加分项 #1）</span>
-          <h2 class="section-title">CAD 真实伪装动物全序列四联屏对比视频（本地 RTX 4060 实机推理）</h2>
-          <p class="section-desc" id="video-section-desc">
-            正在加载 CAD 视频归档元数据…
-          </p>
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading">Video Results on CAD (Zero-Shot Static Transfer)</h2>
+        <p class="section-lead" id="video-section-desc">Loading CAD video metadata…</p>
+      </div>
+
+      <div class="container media-wide">
+        <div class="video-player-wrap">
+          <video id="cad-video-player" class="cad-video" controls playsinline preload="metadata"></video>
         </div>
 
-        <div class="lab-card">
-          <div class="video-tabs" id="video-tabs"></div>
-
-          <div class="video-player-wrap">
-            <video id="cad-video-player" class="cad-video" controls playsinline preload="metadata"></video>
+        <div class="video-controls-bar">
+          <div class="video-meta-chips" id="video-meta-chips"></div>
+          <div class="segmented-bar" aria-label="播放倍速">
+            <button class="seg-btn speed-btn" data-rate="0.5" type="button">0.5×</button>
+            <button class="seg-btn speed-btn active" data-rate="1" type="button">1.0×</button>
+            <button class="seg-btn speed-btn" data-rate="1.5" type="button">1.5×</button>
           </div>
-
-          <div class="video-controls-bar">
-            <div class="video-meta-chips" id="video-meta-chips"></div>
-            <div class="toolbar-group">
-              <span class="toolbar-label">倍速：</span>
-              <button class="btn-mini speed-btn" data-rate="0.5" type="button">0.5×</button>
-              <button class="btn-mini speed-btn active" data-rate="1" type="button">1.0×</button>
-              <button class="btn-mini speed-btn" data-rate="1.5" type="button">1.5×</button>
-            </div>
-          </div>
-          <p class="caption-footer" id="video-caption"></p>
         </div>
+        <p class="figure-caption" id="video-caption"></p>
+
+        <div class="video-tabs mt-16" id="video-tabs"></div>
       </div>
     </section>
 
-    <!-- 8. QUANTITATIVE BENCHMARKS, INTERACTIVE SVG CURVES, PARETO & SCOPE MATRIX -->
-    <section class="section section-alt" id="benchmarks">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">阶段 2 定量复现 · 100% 单源数据驱动</span>
-          <h2 class="section-title">四大 ICOD 基准精准复现、交互式阈值曲线与效率 Pareto 分析</h2>
-          <p class="section-desc" id="bench-section-desc">
-            正在加载阶段 2/3 单源基准数据…
-          </p>
-        </div>
+    <!-- 9. QUANTITATIVE BENCHMARKS, CURVES, PARETO & THREE-LINE TABLES -->
+    <section class="section section-tinted" id="benchmarks">
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading">Quantitative Benchmarks &amp; Reproduction Scope</h2>
+        <p class="section-lead" id="bench-section-desc">Loading benchmark data…</p>
+      </div>
 
-        <!-- Two Side-by-Side Interactive SVG Charts -->
+      <div class="container media-wide">
         <div class="charts-two-col">
-          <!-- Chart A: Fig. 6 Curves -->
-          <div class="lab-card">
-            <div class="lab-toolbar compact-tb">
+          <div class="chart-panel">
+            <div class="toolbar-minimal compact">
               <div>
-                <h3 class="card-subtitle">多骨干阈值曲线对比（呼应原文 Fig. 6）</h3>
-                <p class="card-note">65 点等距采样自 256 阈值官方 <code>py_sod_metrics</code> 曲线</p>
+                <h3 class="sub-heading">Threshold Curves (Fig. 6)</h3>
+                <p class="sub-note">65-pt uniform subsampling from 256-threshold <code>py_sod_metrics</code></p>
               </div>
-              <div class="toolbar-group">
+              <div class="control-actions">
                 <select class="select-input small" id="curve-ds-select" aria-label="选择数据集">
                   <option value="cod10k_te">COD10K-TE</option>
                   <option value="nc4k">NC4K</option>
@@ -562,27 +512,26 @@
                   <option value="chameleon">CHAMELEON</option>
                 </select>
                 <select class="select-input small" id="curve-type-select" aria-label="选择曲线类型">
-                  <option value="em">Eₘ 阈值曲线</option>
-                  <option value="fmeasure">Fᵦ 阈值曲线</option>
-                  <option value="pr">PR 曲线</option>
+                  <option value="em">Eₘ Curve</option>
+                  <option value="fmeasure">Fᵦ Curve</option>
+                  <option value="pr">PR Curve</option>
                 </select>
               </div>
             </div>
             <div class="chart-wrap" id="fig6-curve-chart"></div>
           </div>
 
-          <!-- Chart B: Efficiency vs Accuracy Pareto -->
-          <div class="lab-card">
-            <div class="lab-toolbar compact-tb">
+          <div class="chart-panel">
+            <div class="toolbar-minimal compact">
               <div>
-                <h3 class="card-subtitle">精度 vs 实测效率散点与 Pareto 前沿（RTX 4060）</h3>
-                <p class="card-note">GPU 驻留张量同步前向实测（骨干结构与 4/5 级解码同变）</p>
+                <h3 class="sub-heading"><em>Pareto</em>: Accuracy vs. Compute (RTX 4060)</h3>
+                <p class="sub-note">GPU-resident synchronous forward; backbone &amp; decoder depth co-vary</p>
               </div>
-              <div class="toolbar-group">
+              <div class="control-actions">
                 <select class="select-input small" id="pareto-x-select" aria-label="横轴指标">
-                  <option value="latency">FP32 中位延迟 (ms)</option>
-                  <option value="gflops">PyTorch GFLOPs</option>
-                  <option value="params">参数量 (M)</option>
+                  <option value="latency">FP32 Latency (ms)</option>
+                  <option value="gflops">FlopCounter GFLOPs</option>
+                  <option value="params">Params (M)</option>
                 </select>
                 <select class="select-input small" id="pareto-y-select" aria-label="纵轴指标">
                   <option value="cod10k_sm">COD10K Sₘ</option>
@@ -595,14 +544,13 @@
           </div>
         </div>
 
-        <!-- Quantitative Tables with Tabs -->
-        <div class="lab-card mt-24">
-          <div class="lab-toolbar">
-            <div class="pill-bar compact" id="bench-table-tabs">
-              <button class="pill-btn active" data-tab="icod" type="button">Table I · ICOD 四大基准</button>
-              <button class="pill-btn" data-tab="cad" type="button">CAD 零样本 T=1 与 Table II 参考</button>
-              <button class="pill-btn" data-tab="eff" type="button">复杂度 (FlopCounterMode) 与分进程测速</button>
-              <button class="pill-btn" data-tab="scope" type="button">论文覆盖与未复现边界矩阵 (15 项)</button>
+        <div class="sub-panel mt-32">
+          <div class="toolbar-minimal">
+            <div class="segmented-bar wrap" id="bench-table-tabs" role="tablist">
+              <button class="seg-btn active" data-tab="icod" type="button">Table I · ICOD (4 Benchmarks)</button>
+              <button class="seg-btn" data-tab="cad" type="button">CAD Zero-Shot T=1 &amp; Table II Ref</button>
+              <button class="seg-btn" data-tab="eff" type="button">Complexity &amp; Timing</button>
+              <button class="seg-btn" data-tab="scope" type="button">Reproduction Scope Matrix (15)</button>
             </div>
           </div>
           <div id="bench-table-content"></div>
@@ -610,49 +558,46 @@
       </div>
     </section>
 
-    <!-- 9. PUBLICATION GRIDS GALLERY, LIMITATIONS & BIBTEX -->
+    <!-- 10. QUALITATIVE GRIDS, FAILURE ANALYSIS & BIBTEX -->
     <section class="section" id="grids-gallery">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">高分拼图总览 · 局限反思 · 引用</span>
-          <h2 class="section-title">出版级无遮挡对比图集、失败反思与 BibTeX</h2>
-          <p class="section-desc">
-            点击任意图集卡片可在全屏灯箱中查看原尺寸高清细节；全部拼图均严格保持原生宽高比、文字外置零遮挡且无 <code>(Ours)</code> 误标。
-          </p>
-        </div>
+      <div class="container prose-narrow head-block">
+        <h2 class="section-heading">Qualitative Figures, Failure Analysis &amp; Limitations</h2>
+        <p class="section-lead">
+          点击任意图集可在全屏灯箱中查看原尺寸高清细节（支持 100% 原图缩放）；所有拼图均保持原生宽高比、文字外置零遮挡且无 <code>(Ours)</code> 误标。
+        </p>
+      </div>
 
+      <div class="container media-wide">
         <div class="grids-mosaic" id="grids-mosaic"></div>
 
-        <!-- Honest Limitations & Failure Analysis (Hydrated from site_data.json) -->
-        <div class="reflection-grid mt-24">
-          <div class="reflection-card">
-            <h3>🔍 真实失败案例复盘</h3>
+        <div class="reflection-grid mt-32">
+          <div class="reflection-col">
+            <h3>Failure Cases Analysis</h3>
             <ul id="reflection-failures"></ul>
           </div>
-          <div class="reflection-card">
-            <h3>⚖️ 工程发现与复现边界声明</h3>
+          <div class="reflection-col">
+            <h3>Engineering Notes &amp; Scope Boundaries</h3>
             <ul id="reflection-engineering"></ul>
           </div>
         </div>
+      </div>
 
-        <!-- BibTeX Card -->
-        <div class="lab-card mt-24">
-          <div class="lab-toolbar compact-tb">
-            <h3 class="card-subtitle">BibTeX 引用（原论文官方条目）</h3>
-            <button class="btn-chip" id="btn-copy-bibtex" type="button">📋 一键复制 BibTeX</button>
-          </div>
-          <pre class="bibtex-pre" id="bibtex-pre"></pre>
+      <!-- BibTeX (Centered Narrow Column like LoopViM / Nerfies) -->
+      <div class="container prose-narrow mt-40" id="bibtex">
+        <div class="bibtex-head">
+          <h2 class="section-heading bibtex-title">BibTeX</h2>
+          <button class="btn-subtle" id="btn-copy-bibtex" type="button">Copy BibTeX</button>
         </div>
+        <pre class="bibtex-pre" id="bibtex-pre"></pre>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
+    <div class="container prose-narrow footer-inner">
       <p>
-        本页面为研究生《深度学习》课程期末项目展示页，原始算法、论文与预训练权重版权归原作者
-        <strong>Youwei Pang et al. (IEEE TPAMI 2024)</strong> 所有。
-        本地复现与扩展实验数据由 RTX 4060 实机生成并经双模型交叉核验。
+        Independent course project page for <strong>ZoomNeXt</strong>. Original algorithm, paper, and pretrained weights belong to
+        <strong>Youwei Pang et al. (IEEE TPAMI 2024)</strong>.
       </p>
       <p class="footer-meta" id="footer-meta"></p>
     </div>
@@ -665,8 +610,10 @@
       <div class="lightbox-header">
         <span id="lightbox-title"></span>
         <div class="lightbox-actions">
-          <button class="btn-mini" id="lightbox-zoom-btn" type="button">🔍 原图 100%</button>
-          <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">✕</button>
+          <button class="btn-subtle" id="lightbox-zoom-btn" type="button">100% Native</button>
+          <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
       <div class="lightbox-body" id="lightbox-body">
@@ -676,7 +623,7 @@
     </div>
   </div>
 
-  <!-- Optional offline file:// fallback data (primary loads ./data/site_data.json via fetch) -->
+  <!-- Offline file:// fallback data (HTTP loads ./data/site_data.json via fetch) -->
   <script src="./data/site_data.js"></script>
   <script src="./js/charts.js"></script>
   <script src="./js/labs.js"></script>
