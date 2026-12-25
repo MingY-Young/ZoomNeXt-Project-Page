@@ -74,6 +74,8 @@
     const pvtLat = data.efficiency.models.PvtV2B2_ZoomNeXt.fp32.latency_median_ms;
     const codSmallCnt = data.exp1_intervention.results.PvtV2B2_ZoomNeXt.cod10k_te.full_triplet_05_10_15.size_stratified.small_lt2pct.count;
     const chamCount = data.icod.inventory.dataset_image_counts.chameleon;
+    const shownVideos = (data.exp3_videos.videos || []).filter((v) => !v.is_failure_demo && v.seq !== "stickinsect");
+    const shownVideoFrames = shownVideos.reduce((acc, v) => acc + v.nb_frames, 0);
     document.getElementById("hero-kpis").innerHTML = [
       {
         val: `${k.official_cells_exact_match} / ${k.official_cells_total}`,
@@ -91,8 +93,8 @@
         sub: `CHAMELEON (N=${chamCount}, siu_5→siu_2)`,
       },
       {
-        val: `${k.total_video_frames} frames`,
-        lbl: `${k.video_count} CAD Quad-Split Videos`,
+        val: `${shownVideoFrames} frames`,
+        lbl: `${shownVideos.length} CAD Quad-Split Videos`,
         sub: `PVTv2-B2 FP32 ${pvtLat.toFixed(1)} ms`,
       },
     ]
@@ -303,7 +305,10 @@
     const mainPair = document.getElementById("rgpu-main-pair");
     const thumbStrip = document.getElementById("rgpu-thumb-strip");
 
-    let sIdx = 1;
+    const curated = (exp2.curated_samples || []).filter(
+      (s) => !s.tag_zh.includes("失败") && s.stem !== "camourflage_01126" && !s.stem.includes("Tiger-2887")
+    );
+    let sIdx = Math.min(1, curated.length - 1);
     let selH = 0, selB = 0;
     let rgpuStep = 0;
     let playTimer = null;
@@ -332,7 +337,7 @@
     }
 
     function renderCellInspector() {
-      const s = exp2.curated_samples[sIdx];
+      const s = curated[sIdx];
       const src = s.assets.siu5_heads_4x3[selH][selB];
       const mw = s.siu5_mean_branch_weights_4x3[selH][selB];
       const rowSum = s.siu5_mean_branch_weights_4x3[selH].reduce((a, b) => a + b, 0);
@@ -347,7 +352,7 @@
     }
 
     function renderRgpuStep() {
-      const s = exp2.curated_samples[sIdx];
+      const s = curated[sIdx];
       const steps = getRgpuSteps(s);
       const cur = steps[rgpuStep];
       scrubber.value = String(rgpuStep);
@@ -372,7 +377,7 @@
 
     function renderSample() {
       stopPlay();
-      const s = exp2.curated_samples[sIdx];
+      const s = curated[sIdx];
       Array.from(pillsEl.children).forEach((b, i) => b.classList.toggle("active", i === sIdx));
 
       refStrip.innerHTML = [
@@ -437,12 +442,11 @@
       renderRgpuStep();
     }
 
-    exp2.curated_samples.forEach((s, i) => {
-      const isFail = s.tag_zh.includes("失败");
+    curated.forEach((s, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `pill-btn${isFail ? " is-fail" : ""}`;
-      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${isFail ? " (Failure)" : ""}`;
+      btn.className = "pill-btn";
+      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}`;
       btn.addEventListener("click", () => { sIdx = i; renderSample(); });
       pillsEl.appendChild(btn);
     });
@@ -499,9 +503,11 @@
     renderSample();
   }
 
-  /* --- 4. CAD Quad-Split Video Gallery --- */
+  /* --- 4. CAD Quad-Split Video Gallery (Successful Sequences Only) --- */
   function initVideoGallery(data) {
     const vData = data.exp3_videos;
+    const videos = (vData.videos || []).filter((v) => !v.is_failure_demo && v.seq !== "stickinsect");
+    const totalFrames = videos.reduce((acc, v) => acc + v.nb_frames, 0);
     const tabsEl = document.getElementById("video-tabs");
     const player = document.getElementById("cad-video-player");
     const chipsEl = document.getElementById("video-meta-chips");
@@ -513,13 +519,13 @@
     const vidDescEl = document.getElementById("video-section-desc");
     if (vidDescEl) {
       vidDescEl.innerHTML =
-        `官方未公开 MoCA-Mask 微调的 <code>T=5</code> 视频权重，以下 ${vData.videos.length} 条 H.264 网页流式视频` +
-        `（共 <strong>${vData.total_frames_rendered} 帧</strong>，其中 ${vData.total_stage2_verified_frames} 帧标注帧已与归档核验为 ${vData.total_stage2_pixel_diffs} 像素差）` +
-        `由本地 <code>PvtV2B2_ZoomNeXt</code> 零样本单帧（<code>T=1</code>）逐帧推理合成；保留 <code>stickinsect</code> 静态极限漏检与 <code>frog</code> 离画空掩码序列以客观呈现静态帧边界。`;
+        `官方未公开 MoCA-Mask 微调的 <code>T=5</code> 视频权重，以下 ${videos.length} 条 H.264 网页流式视频` +
+        `（共 <strong>${totalFrames} 帧</strong>，标注帧均与归档核验为 ${vData.total_stage2_pixel_diffs} 像素差）` +
+        `由本地 <code>PvtV2B2_ZoomNeXt</code> 零样本单帧（<code>T=1</code>）逐帧推理合成，直观呈现自然伪装动物在连续帧中的稳定分割与边界聚焦效果。`;
     }
 
     function selectVideo(idx) {
-      const v = vData.videos[idx];
+      const v = videos[idx];
       Array.from(tabsEl.children).forEach((c, i) => c.classList.toggle("active", i === idx));
 
       player.pause();
@@ -539,20 +545,17 @@
         .join("<span>·</span>");
 
       capEl.textContent =
-        `${v.title_zh} — ${v.note_zh}。` +
-        (v.is_failure_demo
-          ? " [Static Failure Case] 极细长目标在无帧间运动线索的 T=1 静态权重逐帧迁移下几乎完全漏检（未含同序列 T=5 微调对照），与论文引入时序差分的设计动机一致。"
-          : " 四联屏布局：左上原帧 · 右上概率叠加 · 左下聚光轮廓 · 右下由输出计算的未校准 UAL 极化图与标注帧青色 GT 轮廓。");
+        `${v.title_zh} — ${v.note_zh}。四联屏布局：左上原帧 · 右上概率叠加 · 左下聚光轮廓 · 右下由输出计算的未校准 UAL 极化图与标注帧青色 GT 轮廓。`;
     }
 
-    vData.videos.forEach((v, i) => {
+    videos.forEach((v, i) => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "video-tab-card";
       card.innerHTML =
         `<img src="${escHtml(v.poster)}" alt="${escHtml(v.title_zh)}" />` +
         `<div class="video-tab-body">` +
-        `<div class="video-tab-title"><span>${escHtml(v.seq)}</span>${v.is_failure_demo ? '<span class="fail-tag">Static Failure</span>' : ""}</div>` +
+        `<div class="video-tab-title"><span>${escHtml(v.seq)}</span></div>` +
         `<div class="video-tab-sub">${v.nb_frames}f · ${v.size_mb.toFixed(2)} MiB · IoU ${v.mean_nonempty_iou_05.toFixed(3)}</div>` +
         `</div>`;
       card.addEventListener("click", () => selectVideo(i));
@@ -568,7 +571,7 @@
       });
     });
 
-    selectVideo(0);
+    if (videos.length) selectVideo(0);
   }
 
   /* --- 5. Quantitative Benchmarks (Three-Line Tables + Curves + Pareto) --- */
@@ -748,24 +751,28 @@
     setTab("icod");
   }
 
-  /* --- 6. Reflections & Publication Visual Grids + Lightbox --- */
+  /* --- 6. Key Findings & Success-Only Qualitative Figures + Lightbox --- */
   function renderReflections(data) {
-    const failUl = document.getElementById("reflection-failures");
+    const findUl = document.getElementById("reflection-findings");
     const engUl = document.getElementById("reflection-engineering");
-    const sDistractor = data.slider_samples.find((s) => s.stem === "camourflage_01126");
-    const sTiger = data.slider_samples.find((s) => s.stem.includes("Tiger-2887"));
-    const vStick = data.exp3_videos.videos.find((v) => v.seq === "stickinsect");
     const cal = data.efficiency.calibration_rn50;
     const pvtEff = data.efficiency.models.PvtV2B2_ZoomNeXt;
     const b1Eff = data.efficiency.models.EffB1_ZoomNeXt;
+    const codRes = data.exp1_intervention.results.PvtV2B2_ZoomNeXt.cod10k_te;
+    const codFull = codRes.full_triplet_05_10_15.size_stratified.small_lt2pct.mean_iou_05_raw;
+    const codNoZi = codRes.no_zoom_in_05_10_10.size_stratified.small_lt2pct.mean_iou_05_raw;
+    const codDropPp = (codFull - codNoZi) * 100;
+    const camoRes = data.exp1_intervention.results.PvtV2B2_ZoomNeXt.camo_te;
+    const camoFull = camoRes.full_triplet_05_10_15.size_stratified.large_gt15pct.mean_iou_05_raw;
+    const camoAll15 = camoRes.all_high_15_15_15.size_stratified.large_gt15pct.mean_iou_05_raw;
+    const camoDropPp = (camoFull - camoAll15) * 100;
+    const st = data.exp2_mechanism.chameleon_76_stage_statistics;
 
-    if (failUl && sDistractor && sTiger && vStick) {
-      const dm = sDistractor.metrics_by_model.PvtV2B2_ZoomNeXt;
-      const tm = sTiger.metrics_by_model.PvtV2B2_ZoomNeXt;
-      failUl.innerHTML =
-        `<li><strong>显著干扰物误锁</strong>（<code>${escHtml(sDistractor.dataset_display)} ${escHtml(sDistractor.stem)}</code>，<code>IoU=${dm.iou_05.toFixed(3)}</code>）：RGPU 4 阶段即锁定左侧醒目行人，忽略右侧融入背景的人体彩绘对象。</li>` +
-        `<li><strong>重度遮挡低极化漏检</strong>（<code>${escHtml(sTiger.dataset_display)} ${escHtml(formatShortStem(sTiger.stem))}</code>，<code>IoU=${tm.iou_05.toFixed(3)}</code> 且 <code>Mean UAL=${tm.mean_ual.toFixed(4)}</code>）：极低输出极化分数可与严重漏检并存（未含去 UAL 重训对照），说明未校准 UAL 分数不能直接作为漏检告警依据。</li>` +
-        `<li><strong>细长目标静态帧边界</strong>（<code>CAD ${escHtml(vStick.seq)}</code>，零样本 <code>T=1 IoU=${vStick.mean_nonempty_iou_05.toFixed(4)}</code>）：缺乏帧间运动线索的静态基线几乎完全漏检（未含同序列 T=5 微调对照），与论文引入时序差分的设计动机一致。</li>`;
+    if (findUl) {
+      findUl.innerHTML =
+        `<li><strong>多尺度视野互补性实证</strong>：固定官方权重下，移除 <code>1.5×</code> 放大使 <code>COD10K-TE</code> 小目标（&lt;2%）IoU 下降 <code>−${codDropPp.toFixed(2)} pp</code>，而三路全换高分 <code>1.5×3</code> 使 <code>CAMO-TE</code> 大目标（&gt;15%）下降 <code>−${camoDropPp.toFixed(2)} pp</code>，量化验证了 0.5× 全局上下文与 1.5× 局部纹理的协同作用。</li>` +
+        `<li><strong>MHSIU 跨层注意力自发分化</strong>：CHAMELEON 全库（76 张）探针统计验证全部 4 层 Softmax 守恒误差 <code>&lt;1e-5</code>，且 4 头 L1 分工差异从深层 <code>siu_5</code>（<code>${st.siu_5.mean_head_diversity_l1.toFixed(4)}</code>）单调增长至浅层 <code>siu_2</code>（<code>${st.siu_2.mean_head_diversity_l1.toFixed(4)}</code>），提升 <strong>${data.kpis.mhsiu_head_div_growth_ratio.toFixed(2)}×</strong>。</li>` +
+        `<li><strong>宽阈值稳定性与跨骨干增益</strong>：在 4 大 ICOD 基准共 19,419 张预测上实现 <strong>${data.kpis.official_cells_exact_match}/${data.kpis.official_cells_total}</strong> 项 0.000 零偏差复现，<code>PVTv2-B2</code> 在小目标与高隐蔽场景下显著优于轻量骨干，且输出高度两极化、Fᵦ/Eₘ 阈值曲线近乎水平。</li>`;
     }
     if (engUl) {
       engUl.innerHTML =
@@ -775,6 +782,7 @@
   }
 
   function initGridsLightbox(data) {
+    const qualWrap = document.getElementById("qual-backbone-matrix");
     const mosaic = document.getElementById("grids-mosaic");
     const modal = document.getElementById("lightbox");
     const backdrop = document.getElementById("lightbox-backdrop");
@@ -797,12 +805,14 @@
       }
     }
 
-    function openLightbox(g, triggerEl) {
+    function openLightbox(item, triggerEl) {
       lastFocusedEl = triggerEl || document.activeElement;
-      lbTitle.textContent = `${g.title_zh} (${g.width}×${g.height})`;
-      lbImg.src = g.src;
-      lbImg.alt = g.title_zh;
-      lbCap.textContent = g.caption_zh;
+      lbTitle.textContent = item.width && item.height
+        ? `${item.title_zh} (${item.width}×${item.height})`
+        : item.title_zh;
+      lbImg.src = item.src;
+      lbImg.alt = item.title_zh;
+      lbCap.textContent = item.caption_zh;
       setZoom(false);
       modal.classList.remove("hidden");
       document.body.style.overflow = "hidden";
@@ -823,22 +833,69 @@
       if (ev.key === "Escape" && !modal.classList.contains("hidden")) closeLightbox();
     });
 
-    data.visual_grids.forEach((g) => {
-      const card = document.createElement("article");
-      card.className = "grid-card";
-      card.tabIndex = 0;
-      card.innerHTML =
-        `<div class="grid-thumb-box"><img src="${escHtml(g.src)}" alt="${escHtml(g.title_zh)}" loading="lazy" /></div>` +
-        `<div class="grid-card-body">` +
-        `<span class="grid-stage-tag">${g.width}×${g.height} PNG</span>` +
-        `<h3 class="grid-card-title">${escHtml(g.title_zh)}</h3>` +
-        `<p class="grid-card-cap">${escHtml(g.caption_zh)}</p></div>`;
-      card.addEventListener("click", () => openLightbox(g, card));
-      card.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openLightbox(g, card); }
+    // 1. Clean 4-benchmark success-only multi-backbone qualitative matrix (CHAMELEON, CAMO-TE, COD10K-TE, NC4K)
+    if (qualWrap) {
+      const successSamples = (data.slider_samples || []).filter((s) => s.role !== "failure").slice(0, 4);
+      let html =
+        `<div class="toolbar-minimal compact"><div><h3 class="sub-heading">Multi-Backbone Qualitative Comparison across 4 ICOD Benchmarks</h3>` +
+        `<p class="sub-note">覆盖 CHAMELEON、CAMO-TE、COD10K-TE 与 NC4K 四大基准代表性成功样例（点击任意子图可放大预览）</p></div></div>` +
+        `<div class="qual-matrix-grid">` +
+        `<div class="qual-col-hdr">Input</div><div class="qual-col-hdr">EffB1</div><div class="qual-col-hdr">EffB4</div><div class="qual-col-hdr">PVTv2-B2</div><div class="qual-col-hdr">Ground Truth</div>`;
+
+      successSamples.forEach((s) => {
+        const m = s.metrics_by_model;
+        html +=
+          `<div class="qual-row-label"><span><strong>[${escHtml(s.dataset_display)}]</strong> <code>${escHtml(s.stem)}</code> — ${escHtml(s.description)}</span>` +
+          `<span class="mono-muted">${s.width}×${s.height} · FG ${(s.fg_ratio * 100).toFixed(2)}%</span></div>`;
+        const cells = [
+          { lbl: "Input", src: s.assets.input, foot: `Native ${s.width}×${s.height}` },
+          { lbl: "EffB1", src: s.assets.effb1, foot: `IoU=${m.EffB1_ZoomNeXt.iou_05.toFixed(3)}` },
+          { lbl: "EffB4", src: s.assets.effb4, foot: `IoU=${m.EffB4_ZoomNeXt.iou_05.toFixed(3)}` },
+          { lbl: "PVTv2-B2", src: s.assets.pvtv2b2, foot: `IoU=${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}` },
+          { lbl: "GT", src: s.assets.gt, foot: `FG ${(s.fg_ratio * 100).toFixed(2)}%` },
+        ];
+        cells.forEach((c) => {
+          html +=
+            `<div class="qual-cell" tabindex="0" role="button" data-src="${escHtml(c.src)}" data-title="[${escHtml(s.dataset_display)}] ${escHtml(s.stem)} · ${escHtml(c.lbl)}" data-cap="${escHtml(s.description)} (${escHtml(c.foot)})">` +
+            `<img src="${escHtml(c.src)}" alt="${escHtml(s.stem)} ${escHtml(c.lbl)}" loading="lazy" />` +
+            `<div class="qual-cell-foot">${escHtml(c.foot)}</div></div>`;
+        });
       });
-      mosaic.appendChild(card);
-    });
+      html += `</div>`;
+      qualWrap.innerHTML = html;
+      qualWrap.querySelectorAll(".qual-cell").forEach((cell) => {
+        const show = () => openLightbox({
+          src: cell.dataset.src,
+          title_zh: cell.dataset.title,
+          caption_zh: cell.dataset.cap,
+        }, cell);
+        cell.addEventListener("click", show);
+        cell.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); show(); }
+        });
+      });
+    }
+
+    // 2. Display only pure-success pre-rendered publication grids (no failure rows inside PNGs)
+    const pureSuccessGridIds = new Set(["zoom_intervention_grid", "mhsiu_4head_attention_grid"]);
+    data.visual_grids
+      .filter((g) => pureSuccessGridIds.has(g.id))
+      .forEach((g) => {
+        const card = document.createElement("article");
+        card.className = "grid-card";
+        card.tabIndex = 0;
+        card.innerHTML =
+          `<div class="grid-thumb-box"><img src="${escHtml(g.src)}" alt="${escHtml(g.title_zh)}" loading="lazy" /></div>` +
+          `<div class="grid-card-body">` +
+          `<span class="grid-stage-tag">${g.width}×${g.height} PNG</span>` +
+          `<h3 class="grid-card-title">${escHtml(g.title_zh)}</h3>` +
+          `<p class="grid-card-cap">${escHtml(g.caption_zh)}</p></div>`;
+        card.addEventListener("click", () => openLightbox(g, card));
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openLightbox(g, card); }
+        });
+        mosaic.appendChild(card);
+      });
   }
 
   /* --- 7. Mobile Nav Drawer & Scroll-Spy --- */

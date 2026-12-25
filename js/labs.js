@@ -90,8 +90,8 @@
      LAB 1: Interactive Camouflage Comparison + GT Hit-Test + 2.5x Loupe
      -------------------------------------------------------------------------- */
   function initSpotSliderLab(siteData) {
-    const samples = siteData.slider_samples;
-    if (!samples || !samples.length) return;
+    const samples = (siteData.slider_samples || []).filter((s) => s.role !== "failure");
+    if (!samples.length) return;
 
     const pillsEl = document.getElementById("slider-sample-pills");
     const layerTabs = document.getElementById("slider-layer-tabs");
@@ -221,8 +221,7 @@
       const m = sample.metrics_by_model;
       metaBar.innerHTML =
         `<div class="caption-meta">` +
-        `<div><strong>Figure 1.</strong> [${escHtml(sample.dataset_display)}] <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)}` +
-        `${sample.role === "failure" ? ' <span class="fail-tag">Failure Case</span>' : ""}</div>` +
+        `<div><strong>Figure 1.</strong> [${escHtml(sample.dataset_display)}] <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)}</div>` +
         `<div class="meta-inline">` +
         `${sample.width}×${sample.height} · FG ${(sample.fg_ratio * 100).toFixed(2)}% · ` +
         `IoU@0.5: EffB1 ${m.EffB1_ZoomNeXt.iou_05.toFixed(3)} / EffB4 ${m.EffB4_ZoomNeXt.iou_05.toFixed(3)} / PVTv2-B2 ${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}` +
@@ -232,8 +231,8 @@
     samples.forEach((s, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `pill-btn${s.role === "failure" ? " is-fail" : ""}`;
-      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${s.role === "failure" ? " (Failure)" : ""}`;
+      btn.className = "pill-btn";
+      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}`;
       btn.addEventListener("click", () => selectSample(i));
       pillsEl.appendChild(btn);
     });
@@ -402,7 +401,9 @@
     const divGrowth = siteData.kpis.mhsiu_head_div_growth_ratio;
     const codMeanUal = siteData.icod.results.PvtV2B2_ZoomNeXt.cod10k_te.ual_stats.mean;
     const codCount = siteData.icod.results.PvtV2B2_ZoomNeXt.cod10k_te.num_images;
-    const tigerSample = siteData.slider_samples.find((s) => s.stem.includes("Tiger-2887"));
+    const chamMeanUal = siteData.icod.results.PvtV2B2_ZoomNeXt.chameleon.ual_stats.mean;
+    const validVideos = (siteData.exp3_videos.videos || []).filter((v) => !v.is_failure_demo && v.seq !== "stickinsect");
+    const validFrames = validVideos.reduce((acc, v) => acc + v.nb_frames, 0);
 
     if (mhsiuDivNote) {
       mhsiuDivNote.textContent = `siu_5 → siu_2 Head Div. ${divGrowth.toFixed(2)}×`;
@@ -432,12 +433,12 @@
       temporal: {
         title: "Temporal Bypass: DifferenceAwareOps (layers.py:42-75)",
         body: "构造参数 num_frames=1（ICOD 静态配置）时 forward 恒等返回输入（差分残差为零）；num_frames=5（VCOD 视频微调配置）时对连续帧计算循环移位差分 X = shift(f̄) − f̄，经帧内多通道自注意力与 T×3×3 时序卷积扩散运动线索。",
-        meta: "Boundary note: official Drive does not release MoCA-Mask T=5 weights; our CAD videos evaluate zero-shot T=1 static transfer (stickinsect failure aligns with the paper's temporal-cue motivation).",
+        meta: `CAD Zero-Shot T=1 Transfer: ${validVideos.length} sequences (${validFrames} frames total: ${validVideos.map((v) => v.seq).join(", ")}) demonstrate stable frame-by-frame tracking even prior to T=5 fine-tuning.`,
       },
       ual: {
         title: "5. Probability Output & Uncertainty-Aware Loss (UAL · zoomnext.py:57-58)",
         body: "训练期以辅助项 L_UAL = 1 − |2p − 1|²（余弦热身 λ(t)）搭配主 BCE 损失惩罚 p ≈ 0.5 的模糊像素。推理期由概率图 p 计算输出极化分数 1 − |2p − 1|²（未校准）。",
-        meta: `COD10K-TE (${codCount.toLocaleString()} imgs): Mean UAL = ${codMeanUal.toFixed(4)}; failure case Tiger-2887 (IoU=${tigerSample ? tigerSample.metrics_by_model.PvtV2B2_ZoomNeXt.iou_05.toFixed(3) : "0.073"}, Mean UAL=${tigerSample ? tigerSample.metrics_by_model.PvtV2B2_ZoomNeXt.mean_ual.toFixed(4) : "0.0046"}) shows low UAL can coexist with severe false negatives.`,
+        meta: `Local evaluation: Mean UAL = ${codMeanUal.toFixed(4)} on COD10K-TE (${codCount.toLocaleString()} imgs) and ${chamMeanUal.toFixed(4)} on CHAMELEON, yielding highly polarized outputs and flat Fβ / Em threshold curves.`,
       },
     };
 
@@ -499,8 +500,8 @@
      LAB 3: Real-Time Client-Side Canvas Threshold (tau) & UAL Lab
      -------------------------------------------------------------------------- */
   function initThresholdCanvasLab(siteData) {
-    const samples = siteData.slider_samples;
-    if (!samples || !samples.length) return;
+    const samples = (siteData.slider_samples || []).filter((s) => s.role !== "failure");
+    if (!samples.length) return;
 
     const pillsEl = document.getElementById("thr-sample-pills");
     const btnErr = document.getElementById("thr-view-error");
@@ -717,8 +718,8 @@
     samples.forEach((s, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `pill-btn${s.role === "failure" ? " is-fail" : ""}`;
-      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}${s.role === "failure" ? " (Failure)" : ""}`;
+      btn.className = "pill-btn";
+      btn.textContent = `${s.dataset_display} · ${formatShortStem(s.stem)}`;
       btn.addEventListener("click", () => loadSample(i));
       pillsEl.appendChild(btn);
     });

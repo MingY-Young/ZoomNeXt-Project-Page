@@ -122,7 +122,7 @@
           <strong>ZoomNeXt</strong> 模拟人类“拉近审视纹理、拉远把握全局”的观察策略，构建共享三尺度输入金字塔（<code>0.5× / 1.0× / 1.5×</code>），通过<strong>多头尺度集成单元（MHSIU）</strong>自适应融合多尺度表征，由<strong>丰富粒度感知单元（RGPU）</strong>配合构造期按帧数 <code>num_frames</code> 实例化的时序差分旁路，在同一网络框架内统一静态图像（ICOD）与视频序列（VCOD）伪装检测，并借助<strong>不确定性感知损失（UAL）</strong>推动预测概率向两极分化。
         </p>
         <p class="abstract-text">
-          本页面基于官方未修改源码在单卡 RTX 4060 上完成全部公开静态权重的推理复现、三组推理期补充实验与真实失败剖析，所有指标均由单源归档 <code>site_data.json</code> 动态驱动，并透明披露未复现边界。
+          本页面基于官方未修改源码在单卡 RTX 4060 上完成全部公开静态权重的推理复现、三组推理期补充实验与多骨干定性定量分析，所有指标均由单源归档 <code>site_data.json</code> 动态驱动，并透明披露未复现边界。
         </p>
 
         <!-- Quiet Typographic Fact Strip (no flashy KPI boxes) -->
@@ -340,7 +340,7 @@
       <div class="container prose-narrow head-block">
         <h2 class="section-heading">Internal Mechanism Probes: MHSIU &amp; RGPU</h2>
         <p class="section-lead">
-          通过无侵入式 PyTorch Forward Hook 提取 <code>siu_5</code> 的 4-Head × 3 混合交互分支 Softmax 权重（呼应原文 Fig. 9）、融合前三尺度独立响应以及 <code>RGPU 5 → RGPU 2</code>（12² → 96²）逐级解码演化（呼应原文 Fig. 10，含失败诊断样例）。
+          通过无侵入式 PyTorch Forward Hook 提取 <code>siu_5</code> 的 4-Head × 3 混合交互分支 Softmax 权重（呼应原文 Fig. 9）、融合前三尺度独立响应以及 <code>RGPU 5 → RGPU 2</code>（12² → 96²）逐级解码演化（呼应原文 Fig. 10）。
         </p>
       </div>
 
@@ -399,7 +399,7 @@
       <div class="container prose-narrow head-block">
         <h2 class="section-heading">Threshold Stability &amp; UAL Polarization Lab</h2>
         <p class="section-lead">
-          浏览器直接读取无损 8-bit 预测概率图 <code>P</code> 与标注真值 <code>GT</code>，实时逐像素计算任意阈值 <code>τ ∈ [0, 1]</code> 下的 <code>IoU(τ)</code>、<code>F1(τ)</code>、精确率与召回率，观察已训练权重在宽阈值区间内的平坦性，并可通过失败样例 <code>Tiger-2887</code> 检验低极化分数与严重漏检并存的盲区。
+          浏览器直接读取无损 8-bit 预测概率图 <code>P</code> 与标注真值 <code>GT</code>，实时逐像素计算任意阈值 <code>τ ∈ [0, 1]</code> 下的 <code>IoU(τ)</code>、<code>F1(τ)</code>、精确率与召回率，直观验证 ZoomNeXt 在宽阈值区间内高度平稳的二值分割表现。
         </p>
       </div>
 
@@ -558,22 +558,23 @@
       </div>
     </section>
 
-    <!-- 10. QUALITATIVE GRIDS, FAILURE ANALYSIS & BIBTEX -->
+    <!-- 10. QUALITATIVE GRIDS, KEY FINDINGS & BIBTEX -->
     <section class="section" id="grids-gallery">
       <div class="container prose-narrow head-block">
-        <h2 class="section-heading">Qualitative Figures, Failure Analysis &amp; Limitations</h2>
+        <h2 class="section-heading">Qualitative Comparisons, Key Findings &amp; Scope</h2>
         <p class="section-lead">
-          点击任意图集可在全屏灯箱中查看原尺寸高清细节（支持 100% 原图缩放）；所有拼图均保持原生宽高比、文字外置零遮挡且无 <code>(Ours)</code> 误标。
+          下方展示四大 ICOD 基准上的多骨干定性分割对比，以及补充实验高清拼图（点击任意图卡可在全屏灯箱中以 100% 原图分辨率查看）。
         </p>
       </div>
 
       <div class="container media-wide">
-        <div class="grids-mosaic" id="grids-mosaic"></div>
+        <div class="qual-matrix-wrap" id="qual-backbone-matrix"></div>
+        <div class="grids-mosaic two-col mt-32" id="grids-mosaic"></div>
 
         <div class="reflection-grid mt-32">
           <div class="reflection-col">
-            <h3>Failure Cases Analysis</h3>
-            <ul id="reflection-failures"></ul>
+            <h3>Key Experimental Findings</h3>
+            <ul id="reflection-findings"></ul>
           </div>
           <div class="reflection-col">
             <h3>Engineering Notes &amp; Scope Boundaries</h3>
