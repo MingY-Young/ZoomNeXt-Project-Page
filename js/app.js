@@ -939,7 +939,6 @@
       window.ZoomLabs.initArchitectureAnimator(data);
       initExp1Section(data);
       initExp2Section(data);
-      window.ZoomLabs.initThresholdCanvasLab(data);
       initVideoGallery(data);
       initBenchmarksSection(data);
       renderReflections(data);

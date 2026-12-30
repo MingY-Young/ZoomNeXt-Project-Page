@@ -22,7 +22,6 @@
         <a href="#method-anim">Method</a>
         <a href="#zoom-lab">Multi-Scale</a>
         <a href="#mechanism-lab">Mechanism</a>
-        <a href="#threshold-lab">Threshold</a>
         <a href="#video-gallery">Videos</a>
         <a href="#benchmarks">Results</a>
         <a href="#bibtex">BibTeX</a>
@@ -388,77 +387,8 @@
       </div>
     </section>
 
-    <!-- 7. LIVE CLIENT-SIDE CANVAS THRESHOLD & UAL POLARIZATION LAB -->
-    <section class="section section-tinted" id="threshold-lab">
-      <div class="container prose-narrow head-block">
-        <h2 class="section-heading">Threshold Stability &amp; UAL Polarization Lab</h2>
-        <p class="section-lead">
-          浏览器直接读取无损 8-bit 预测概率图 <code>P</code> 与标注真值 <code>GT</code>，实时逐像素计算任意阈值 <code>τ ∈ [0, 1]</code> 下的 <code>IoU(τ)</code>、<code>F1(τ)</code>、精确率与召回率，直观验证 ZoomNeXt 在宽阈值区间内高度平稳的二值分割表现。
-        </p>
-      </div>
-
-      <div class="container media-wide">
-        <div class="toolbar-minimal">
-          <div class="sample-bar" id="thr-sample-pills"></div>
-          <div class="control-actions">
-            <div class="segmented-bar">
-              <button class="seg-btn active" id="thr-view-error" type="button">Error Map</button>
-              <button class="seg-btn" id="thr-view-overlay" type="button">Overlay</button>
-            </div>
-            <button class="btn-subtle" id="thr-sweep-btn" type="button">Sweep τ</button>
-          </div>
-        </div>
-
-        <div class="thr-control-row">
-          <div class="thr-slider-box">
-            <label for="thr-slider" class="thr-label">Threshold <strong id="thr-val-display">τ = 0.50</strong> <span class="mono-muted" id="thr-u8-display">(uint8 ≥ 128)</span></label>
-            <input type="range" id="thr-slider" min="0" max="255" value="128" step="1" class="range-slider" />
-          </div>
-          <div class="thr-quick-btns">
-            <button class="btn-mini" data-thr="26" type="button">τ = 0.10</button>
-            <button class="btn-mini" data-thr="128" type="button">τ = 0.50</button>
-            <button class="btn-mini" data-thr="230" type="button">τ = 0.90</button>
-          </div>
-        </div>
-
-        <div class="offline-notice hidden" id="thr-offline-notice"></div>
-        <div class="thr-metrics-strip" id="thr-metrics-strip"></div>
-
-        <div class="thr-canvas-grid">
-          <div class="thr-panel">
-            <div class="panel-header">Input</div>
-            <div class="panel-box"><canvas id="thr-canvas-input"></canvas></div>
-            <div class="panel-footer" id="thr-foot-input"></div>
-          </div>
-          <div class="thr-panel">
-            <div class="panel-header" id="thr-mid-header">Binary Error (TP / FP / FN / TN)</div>
-            <div class="panel-box"><canvas id="thr-canvas-error"></canvas></div>
-            <div class="panel-footer">
-              <span class="swatch sw-tp"></span>TP
-              <span class="swatch sw-fp"></span>FP
-              <span class="swatch sw-fn"></span>FN
-              <span class="swatch sw-tn"></span>TN
-            </div>
-          </div>
-          <div class="thr-panel">
-            <div class="panel-header">UAL Polarization 1 − |2p − 1|² (Uncalibrated)</div>
-            <div class="panel-box"><canvas id="thr-canvas-ual"></canvas></div>
-            <div class="panel-footer" id="thr-foot-ual"></div>
-          </div>
-        </div>
-
-        <div class="thr-curve-box mt-16">
-          <div class="mini-header-row">
-            <span class="mini-title">Sample IoU(τ) &amp; F1(τ) across 256 Thresholds</span>
-            <span class="mono-muted" id="thr-verify-badge"></span>
-          </div>
-          <div class="chart-wrap" id="thr-live-curve"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. SUPPLEMENTARY ANALYSIS 3: CAD VIDEO RESULTS -->
-    <section class="section" id="video-gallery">
+    <!-- 7. SUPPLEMENTARY ANALYSIS 3: CAD VIDEO RESULTS -->
+    <section class="section section-tinted" id="video-gallery">
       <div class="container prose-narrow head-block">
         <h2 class="section-heading">Video Results on CAD (Zero-Shot Static Transfer)</h2>
         <p class="section-lead" id="video-section-desc">Loading CAD video metadata…</p>
@@ -483,8 +413,8 @@
       </div>
     </section>
 
-    <!-- 9. QUANTITATIVE BENCHMARKS, CURVES, PARETO & THREE-LINE TABLES -->
-    <section class="section section-tinted" id="benchmarks">
+    <!-- 8. QUANTITATIVE BENCHMARKS, CURVES, PARETO & THREE-LINE TABLES -->
+    <section class="section" id="benchmarks">
       <div class="container prose-narrow head-block">
         <h2 class="section-heading">Quantitative Benchmarks &amp; Reproduction Scope</h2>
         <p class="section-lead" id="bench-section-desc">Loading benchmark data…</p>
@@ -552,8 +482,8 @@
       </div>
     </section>
 
-    <!-- 10. QUALITATIVE GRIDS, KEY FINDINGS & BIBTEX -->
-    <section class="section" id="grids-gallery">
+    <!-- 9. QUALITATIVE GRIDS & KEY FINDINGS -->
+    <section class="section section-tinted" id="grids-gallery">
       <div class="container prose-narrow head-block">
         <h2 class="section-heading">Qualitative Comparisons, Key Findings &amp; Scope</h2>
         <p class="section-lead">
@@ -576,9 +506,11 @@
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- BibTeX (Centered Narrow Column like LoopViM / Nerfies) -->
-      <div class="container prose-narrow mt-40" id="bibtex">
+    <!-- 10. BIBTEX (Centered Narrow Column like LoopViM / Nerfies) -->
+    <section class="section" id="bibtex">
+      <div class="container prose-narrow">
         <div class="bibtex-head">
           <h2 class="section-heading bibtex-title">BibTeX</h2>
           <button class="btn-subtle" id="btn-copy-bibtex" type="button">Copy BibTeX</button>

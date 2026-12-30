@@ -191,60 +191,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     3. Live Client-Side Sample Threshold Curve (All 256 points [0..255])
-     -------------------------------------------------------------------------- */
-  function renderLiveThresholdCurve(container, iouArr, f1Arr, currentThr) {
-    container.innerHTML = "";
-    const W = 900, H = 160;
-    const pad = { top: 16, right: 20, bottom: 26, left: 46 };
-    const plotW = W - pad.left - pad.right;
-    const plotH = H - pad.top - pad.bottom;
-
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg" });
-    svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: H, rx: 6, fill: "#ffffff", stroke: "#e6e8ec" }));
-
-    for (let i = 0; i <= 4; i++) {
-      const val = i * 0.25;
-      const y = pad.top + plotH * (1 - val);
-      svg.appendChild(el("line", { x1: pad.left, y1: y, x2: W - pad.right, y2: y, stroke: "#f1f3f5" }));
-      svg.appendChild(el("text", { x: pad.left - 6, y: y + 3, "text-anchor": "end", fill: "#6b7280", "font-size": 9.8, "font-family": "var(--font-mono)" }, val.toFixed(2)));
-    }
-    for (let i = 0; i <= 5; i++) {
-      const frac = i * 0.2;
-      const x = pad.left + plotW * frac;
-      svg.appendChild(el("text", { x, y: H - 7, "text-anchor": "middle", fill: "#6b7280", "font-size": 9.8, "font-family": "var(--font-mono)" }, `τ=${frac.toFixed(1)}`));
-    }
-
-    const toPts = (arr) => {
-      const pts = [];
-      for (let t = 0; t <= 255; t++) {
-        const x = pad.left + (t / 255) * plotW;
-        const y = pad.top + plotH * (1 - Math.max(0, Math.min(1, arr[t])));
-        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-      }
-      return pts.join(" ");
-    };
-
-    svg.appendChild(el("polyline", { points: toPts(f1Arr), fill: "none", stroke: "#64748b", "stroke-width": 1.9, "stroke-dasharray": "4 3" }));
-    svg.appendChild(el("polyline", { points: toPts(iouArr), fill: "none", stroke: "#0066cc", "stroke-width": 2.4 }));
-
-    const cx = pad.left + (currentThr / 255) * plotW;
-    const cyIou = pad.top + plotH * (1 - iouArr[currentThr]);
-    const cyF1 = pad.top + plotH * (1 - f1Arr[currentThr]);
-    svg.appendChild(el("line", { x1: cx, y1: pad.top, x2: cx, y2: pad.top + plotH, stroke: "#16181d", "stroke-width": 1.4, "stroke-dasharray": "3 3" }));
-    svg.appendChild(el("circle", { cx, cy: cyIou, r: 4.5, fill: "#0066cc", stroke: "#ffffff", "stroke-width": 1.6 }));
-    svg.appendChild(el("circle", { cx, cy: cyF1, r: 3.8, fill: "#64748b", stroke: "#ffffff", "stroke-width": 1.5 }));
-
-    svg.appendChild(el("rect", { x: W - 180, y: 6, width: 10, height: 2.6, fill: "#0066cc" }));
-    svg.appendChild(el("text", { x: W - 166, y: 11, fill: "#0066cc", "font-size": 10, "font-weight": 650 }, "IoU(τ)"));
-    svg.appendChild(el("rect", { x: W - 105, y: 6, width: 10, height: 2.6, fill: "#64748b" }));
-    svg.appendChild(el("text", { x: W - 91, y: 11, fill: "#475569", "font-size": 10, "font-weight": 650 }, "F1 / Dice(τ)"));
-
-    container.appendChild(svg);
-  }
-
-  /* --------------------------------------------------------------------------
-     4. Fig. 6 Interactive Multi-Backbone Threshold Curves (Honest [0, 1] Y-axis)
+     3. Fig. 6 Interactive Multi-Backbone Threshold Curves (Honest [0, 1] Y-axis)
      -------------------------------------------------------------------------- */
   function renderFig6Curves(container, icodData, dsId, curveType) {
     container.innerHTML = "";
@@ -476,7 +423,6 @@
   global.ZoomCharts = {
     renderStratifiedBarChart,
     renderMhsiuStageChart,
-    renderLiveThresholdCurve,
     renderFig6Curves,
     renderParetoChart,
   };
