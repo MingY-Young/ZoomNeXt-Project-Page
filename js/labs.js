@@ -308,24 +308,46 @@
   }
 
   /* --------------------------------------------------------------------------
-     LAB 2: Minimalist Interactive SVG Architecture & Conditional Routing
+     LAB 2: Paper-Faithful Interactive Method Studio (Fig. 2 / 3 / 4 / Eq. 2)
      -------------------------------------------------------------------------- */
   function initArchitectureAnimator(siteData) {
+    const viewTabs = document.getElementById("method-view-tabs");
+    const modeWrap = document.getElementById("method-mode-wrap");
     const btnImg = document.getElementById("arch-mode-image");
     const btnVid = document.getElementById("arch-mode-video");
-    const pill = document.getElementById("arch-status-pill");
+    const panels = {
+      overview: document.getElementById("method-panel-overview"),
+      mhsiu: document.getElementById("method-panel-mhsiu"),
+      rgpu: document.getElementById("method-panel-rgpu"),
+      ual: document.getElementById("method-panel-ual"),
+    };
+
+    // Overview elements
     const tempMod = document.getElementById("svg-temporal-module");
     const tempTitle = document.getElementById("svg-temp-title");
+    const tempFormula = document.getElementById("svg-temp-formula");
     const tempIn = document.getElementById("svg-temp-in");
     const tempOut = document.getElementById("svg-temp-out");
-    const staticBypass = document.getElementById("svg-static-bypass");
-    const staticLbl = document.getElementById("svg-static-lbl");
     const inputLbl = document.getElementById("svg-input-frames-lbl");
+    const inputSub = document.getElementById("svg-input-sub-lbl");
     const encoderChip = document.getElementById("svg-encoder-chip");
     const mhsiuDivNote = document.getElementById("svg-mhsiu-div-note");
+    const ualStatNote = document.getElementById("svg-ual-stat-note");
+    const predLbl = document.getElementById("ov-pred-lbl");
+    const stackIds = ["ov-stack-15", "ov-stack-10", "ov-stack-05", "ov-stack-pred"];
     const inspector = document.getElementById("arch-inspector");
-    const nodes = document.querySelectorAll(".arch-node");
+    const nodes = document.querySelectorAll("#method-panel-overview .arch-node");
 
+    // Fig. 4 RGPU elements
+    const fig4Group = document.getElementById("fig4-temporal-group");
+    const fig4Heading = document.getElementById("fig4-temp-heading");
+    const fig4Badge = document.getElementById("fig4-temp-badge");
+    const fig4StaticRail = document.getElementById("fig4-static-rail");
+    const fig4StaticPill = document.getElementById("fig4-static-pill");
+    const fig4StaticTxt = document.getElementById("fig4-static-txt");
+    const fig4Arrows = ["fig4-v-in", "fig4-v-1", "fig4-v-2", "fig4-v-out"].map((id) => document.getElementById(id));
+
+    // Data-driven empirical numbers
     const pvtEff = siteData.efficiency.models.PvtV2B2_ZoomNeXt;
     const effB1Eff = siteData.efficiency.models.EffB1_ZoomNeXt;
     const codRes = siteData.exp1_intervention.results.PvtV2B2_ZoomNeXt.cod10k_te;
@@ -345,85 +367,242 @@
     const codMeanUal = siteData.icod.results.PvtV2B2_ZoomNeXt.cod10k_te.ual_stats.mean;
     const codCount = siteData.icod.results.PvtV2B2_ZoomNeXt.cod10k_te.num_images;
     const chamMeanUal = siteData.icod.results.PvtV2B2_ZoomNeXt.chameleon.ual_stats.mean;
-    const validVideos = (siteData.exp3_videos.videos || []).filter((v) => !v.is_failure_demo && v.seq !== "stickinsect");
-    const validFrames = validVideos.reduce((acc, v) => acc + v.nb_frames, 0);
 
-    if (mhsiuDivNote) {
-      mhsiuDivNote.textContent = `siu_5 → siu_2 Head Div. ${divGrowth.toFixed(2)}×`;
-    }
+    if (mhsiuDivNote) mhsiuDivNote.textContent = `Head Div. ${divGrowth.toFixed(2)}× (siu_5→2)`;
+    if (ualStatNote) ualStatNote.textContent = `COD10K Mean UAL ${codMeanUal.toFixed(4)}`;
+    const fig3Ratio = document.getElementById("fig3-div-ratio");
+    const fig3Detail = document.getElementById("fig3-div-detail");
+    if (fig3Ratio) fig3Ratio.textContent = `${divGrowth.toFixed(2)}×`;
+    if (fig3Detail) fig3Detail.textContent = `${siu5Div.toFixed(4)} → ${siu2Div.toFixed(4)}`;
 
     const NODE_DOCS = {
       triplet: {
         title: "1. Shared Triplet Pyramid (0.5× / 1.0× / 1.5×)",
-        body: "将主尺度 384×384 同步缩放为 192×192（Zoom-Out 全局上下文）与 576×576（Zoom-In 局部纹理）三路并行输入，分别兼顾大视野语义与细微边界。",
-        meta: `Fixed-weight sensitivity: COD10K small (<2%) drops −${codDropPp.toFixed(2)} pp (rel −${codDropRel.toFixed(2)}%) without 1.5×; CAMO large (>15%) drops −${camoDropPp.toFixed(2)} pp (rel −${camoDropRel.toFixed(2)}%) under all-1.5×3.`,
+        body: "将主尺度 384×384 同步缩放为 192×192（Zoom-Out 把握全局语义）与 576×576（Zoom-In 放大局部纹理）三路并行输入，分别兼顾大视野上下文与细微伪装边界。",
+        meta: `Sensitivity (fixed weights): COD10K small (<2%) drops −${codDropPp.toFixed(2)} pp (rel −${codDropRel.toFixed(2)}%) w/o 1.5×; CAMO large (>15%) drops −${camoDropPp.toFixed(2)} pp (rel −${camoDropRel.toFixed(2)}%) under 1.5×3.`,
+        jumpView: null,
       },
       encoder: {
-        title: "2. Shared Feature Encoder",
-        body: "三路尺度共享骨干参数提取多级特征（公开 ICOD 权重含 PVTv2-B2 / EffB4 / EffB1，论文 VCOD 视频配置采用 videoPvtV2B5），经 SimpleASPP 与 3×3 卷积压缩至统一 64 通道。",
-        meta: `RTX 4060 GPU-resident FP32 forward: PVTv2-B2 (${pvtEff.params_decimal_m.toFixed(3)}M, ${pvtEff.gflops_flop_counter.toFixed(2)} GFLOPs) = ${pvtEff.fp32.latency_median_ms.toFixed(2)} ms (${pvtEff.fp32.fps_median.toFixed(1)} FPS) vs EffB1 ${effB1Eff.fp32.latency_median_ms.toFixed(2)} ms (backbone & decoder depth co-vary).`,
+        title: "2. Shared Triplet Feature Encoder",
+        body: "三路尺度共享同一骨干参数提取 4 级金字塔特征（公开 ICOD 权重含 PVTv2-B2 / EffB4 / EffB1，论文 VCOD 视频配置采用 videoPvtV2B5），经 SimpleASPP 与 3×3 卷积统一压缩至 64 通道。",
+        meta: `RTX 4060 FP32: PVTv2-B2 (${pvtEff.params_decimal_m.toFixed(3)}M, ${pvtEff.gflops_flop_counter.toFixed(2)} GFLOPs) = ${pvtEff.fp32.latency_median_ms.toFixed(2)} ms (${pvtEff.fp32.fps_median.toFixed(1)} FPS) vs EffB1 ${effB1Eff.fp32.latency_median_ms.toFixed(2)} ms.`,
+        jumpView: null,
       },
       mhsiu: {
-        title: "3. Multi-Head Scale Integration Unit (MHSIU · layers.py:139-182)",
-        body: "对 1.5× 分支做 MaxPool + AvgPool 混合下采样、对 0.5× 分支双线性上采样；经 initial_merge (1×1 Conv-BN-ReLU) 形成 3 个混合后的交互分支，由 M=4 个注意力头通过 Softmax 逐像素加权融合（区别于融合前 conv_s/m/l 独立响应）。",
-        meta: `CHAMELEON (N=76): Softmax sum error < 1e-5 across all 4 stages; 4-head L1 diversity increases monotonically from siu_5 (${siu5Div.toFixed(4)}) to siu_2 (${siu2Div.toFixed(4)}), a ${divGrowth.toFixed(2)}× growth.`,
+        title: "3. Scale Merging Subnetwork · 4× MHSIU (Fig. 3)",
+        body: "在 4 个金字塔层级上对 1.5× 分支做 Max+Avg 混合下采样、对 0.5× 分支双线性上采样对齐后，经 4 个独立注意力头通过 Softmax 逐像素融合三尺度交互线索。",
+        meta: `CHAMELEON (N=76): Softmax sum error < 1e-5 across all 4 stages; 4-head L1 diversity rises from siu_5 (${siu5Div.toFixed(4)}) to siu_2 (${siu2Div.toFixed(4)}), a ${divGrowth.toFixed(2)}× growth.`,
+        jumpView: { view: "mhsiu", label: "展开 MHSIU (Fig. 3) 内部结构 →" },
       },
       rgpu: {
-        title: "4. Rich Granularity Perception Unit (RGPU · layers.py:78-136)",
-        body: "模块内将特征切分为 G=6 组，各组使用独立实例化的卷积核沿通道级联交互并辅以全局池化通道门控；多级 RGPU 堆叠构成跨解码层的由粗到细演化（hmu_5 12² → hmu_2 96²）。",
-        meta: "Construction-time config: RGPU instantiates DifferenceAwareOps(num_frames), setting LayerNorm/linear/conv dimensions statically at build time.",
-      },
-      temporal: {
-        title: "Temporal Bypass: DifferenceAwareOps (layers.py:42-75)",
-        body: "构造参数 num_frames=1（ICOD 静态配置）时 forward 恒等返回输入（差分残差为零）；num_frames=5（VCOD 视频微调配置）时对连续帧计算循环移位差分 X = shift(f̄) − f̄，经帧内多通道自注意力与 T×3×3 时序卷积扩散运动线索。",
-        meta: `CAD Zero-Shot T=1 Transfer: ${validVideos.length} sequences (${validFrames} frames total: ${validVideos.map((v) => v.seq).join(", ")}) demonstrate stable frame-by-frame tracking even prior to T=5 fine-tuning.`,
+        title: "4. Hierarchical Difference Propagation Decoder · 4× RGPU (Fig. 4)",
+        body: "自底向上（12² → 96²）逐级融合深层语义与浅层细节；每个 RGPU 内通过 G=6 组级联卷积与通道门控 ω 丰富特征粒度，并按帧数条件激活 DifferenceAwareOps 时序差分旁路。",
+        meta: "ICOD (num_frames=1) executes zero-residual identity bypass; VCOD (num_frames=5) activates cyclic shift diff X = shift(f̄) − f̄ + intra-frame self-attention + T×3×3 temporal diffusion.",
+        jumpView: { view: "rgpu", label: "展开 RGPU & 条件路由 (Fig. 4) →" },
       },
       ual: {
-        title: "5. Probability Output & Uncertainty-Aware Loss (UAL · zoomnext.py:57-58)",
-        body: "训练期以辅助项 L_UAL = 1 − |2p − 1|²（余弦热身 λ(t)）搭配主 BCE 损失惩罚 p ≈ 0.5 的模糊像素。推理期由概率图 p 计算输出极化分数 1 − |2p − 1|²（未校准）。",
-        meta: `Local evaluation: Mean UAL = ${codMeanUal.toFixed(4)} on COD10K-TE (${codCount.toLocaleString()} imgs) and ${chamMeanUal.toFixed(4)} on CHAMELEON, yielding highly polarized outputs and flat Fβ / Em threshold curves.`,
+        title: "5. COD Prediction Head & Uncertainty-Aware Loss (Eq. 2)",
+        body: "经 Sigmoid 输出前景概率图 P ∈ [0, 1]；训练期以辅助项 L_UAL = 1 − |2p − 1|²（配余弦权重 λ(t)）强惩罚 p ≈ 0.5 处的模糊像素，促使前景与背景高度两极分化。",
+        meta: `Local eval: Mean UAL = ${codMeanUal.toFixed(4)} on COD10K-TE (${codCount.toLocaleString()} imgs) & ${chamMeanUal.toFixed(4)} on CHAMELEON, yielding near-horizontal Fβ / Em threshold curves.`,
+        jumpView: { view: "ual", label: "进入 UAL 交互曲线 (Eq. 2) →" },
       },
     };
+
+    function switchView(viewName) {
+      Object.entries(panels).forEach(([k, el]) => {
+        if (el) el.classList.toggle("hidden", k !== viewName);
+      });
+      if (viewTabs) {
+        viewTabs.querySelectorAll(".seg-btn").forEach((b) => {
+          const active = b.dataset.view === viewName;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+      }
+      if (modeWrap) {
+        modeWrap.style.visibility = (viewName === "overview" || viewName === "rgpu") ? "visible" : "hidden";
+      }
+    }
 
     function showInspector(key) {
       const info = NODE_DOCS[key] || NODE_DOCS.triplet;
       nodes.forEach((n) => n.classList.toggle("active-node", n.dataset.node === key));
-      inspector.innerHTML = `<h4>${escHtml(info.title)}</h4><p>${escHtml(info.body)}</p><div class="ins-meta">${escHtml(info.meta)}</div>`;
+      const jumpHtml = info.jumpView
+        ? `<button type="button" class="btn-subtle" data-jump-view="${escHtml(info.jumpView.view)}">${escHtml(info.jumpView.label)}</button>`
+        : "";
+      inspector.innerHTML =
+        `<div class="arch-ins-head"><h4>${escHtml(info.title)}</h4>${jumpHtml}</div>` +
+        `<p>${escHtml(info.body)}</p><div class="ins-meta">${escHtml(info.meta)}</div>`;
+      const jumpBtn = inspector.querySelector("[data-jump-view]");
+      if (jumpBtn) {
+        jumpBtn.addEventListener("click", () => switchView(jumpBtn.dataset.jumpView));
+      }
     }
 
     function setArchMode(mode) {
       const isVideo = mode === "video";
       btnImg.classList.toggle("active", !isVideo);
       btnVid.classList.toggle("active", isVideo);
-      pill.classList.toggle("video-active", isVideo);
-      tempMod.classList.toggle("active-video", isVideo);
-      tempMod.classList.toggle("dormant", !isVideo);
+
+      // Overview state
+      if (tempMod) {
+        tempMod.classList.toggle("active-video", isVideo);
+        tempMod.classList.toggle("dormant", !isVideo);
+      }
+      stackIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("opacity", isVideo ? "1" : "0");
+      });
 
       if (isVideo) {
-        pill.textContent = "Configuration: T = 5 video instantiation (videoPvtV2B5 · DifferenceAwareOps active)";
-        inputLbl.textContent = "Input: T = 5 video clip";
+        if (inputLbl) inputLbl.textContent = "VCOD · T = 5 Video Clip";
+        if (inputSub) inputSub.textContent = "5 consecutive frames {Iₜ}";
         if (encoderChip) encoderChip.textContent = "videoPvtV2B5 (Paper)";
-        tempTitle.textContent = "DifferenceAwareOps（T=5 实例化 · 时序差分激活）";
-        tempIn.setAttribute("marker-end", "url(#arrow-blue)");
-        tempOut.setAttribute("marker-end", "url(#arrow-blue)");
-        staticBypass.setAttribute("stroke", "#d1d5db");
-        staticBypass.setAttribute("stroke-dasharray", "4 4");
-        staticLbl.textContent = "Bypassed";
-        showInspector("temporal");
+        if (predLbl) predLbl.textContent = "Clip Masks {Pₜ} ∈ [0, 1]";
+        if (tempTitle) tempTitle.textContent = "Temporal Bypass (T=5 Active)";
+        if (tempFormula) tempFormula.textContent = "Shift Diff → Self-Attn → T×3×3 Conv";
+        if (tempIn) tempIn.setAttribute("marker-end", "url(#m-arrow-blue)");
+        if (tempOut) tempOut.setAttribute("marker-end", "url(#m-arrow-blue)");
       } else {
-        pill.textContent = "Configuration: T = 1 static instantiation (DifferenceAwareOps identity pass-through)";
-        inputLbl.textContent = "Input: T = 1 static image";
+        if (inputLbl) inputLbl.textContent = "ICOD · T = 1 Image";
+        if (inputSub) inputSub.textContent = "Single camouflaged frame";
         if (encoderChip) encoderChip.textContent = "PVTv2-B2 / EffB4 / B1";
-        tempTitle.textContent = "DifferenceAwareOps（当前为 T=1 恒等直通态）";
-        tempIn.setAttribute("marker-end", "url(#arrow-muted)");
-        tempOut.setAttribute("marker-end", "url(#arrow-muted)");
-        staticBypass.setAttribute("stroke", "#1f2329");
-        staticBypass.removeAttribute("stroke-dasharray");
-        staticLbl.textContent = "T=1 恒等";
-        showInspector("triplet");
+        if (predLbl) predLbl.textContent = "Prediction P ∈ [0, 1]";
+        if (tempTitle) tempTitle.textContent = "Temporal Bypass (T=1 Idle)";
+        if (tempFormula) tempFormula.textContent = "Identity pass-through (zero residual)";
+        if (tempIn) tempIn.setAttribute("marker-end", "url(#m-arrow-muted)");
+        if (tempOut) tempOut.setAttribute("marker-end", "url(#m-arrow-muted)");
       }
+
+      // Fig. 4 RGPU state
+      if (fig4Group) {
+        fig4Group.classList.toggle("active-video", isVideo);
+        fig4Group.classList.toggle("dormant", !isVideo);
+      }
+      if (fig4Heading) {
+        fig4Heading.textContent = isVideo
+          ? "Part B · Difference-Based Conditional Routing (VCOD T = 5: Temporal Pipeline Active)"
+          : "Part B · Difference-Based Conditional Routing (ICOD T = 1: Identity Bypass)";
+      }
+      if (fig4Badge) {
+        fig4Badge.textContent = isVideo ? "DifferenceAwareOps(num_frames=5)" : "DifferenceAwareOps(num_frames=1)";
+      }
+      if (fig4StaticRail) {
+        fig4StaticRail.setAttribute("stroke", isVideo ? "#94a3b8" : "#16181d");
+        fig4StaticRail.setAttribute("stroke-dasharray", isVideo ? "4 4" : "none");
+      }
+      if (fig4StaticPill) fig4StaticPill.setAttribute("stroke", isVideo ? "#cbd5e1" : "#16181d");
+      if (fig4StaticTxt) fig4StaticTxt.textContent = isVideo ? "Residual Skip f̄ᵢ (+ Temporal)" : "T=1 Active: Direct Identity f̄ᵢ";
+      fig4Arrows.forEach((a) => {
+        if (a) a.setAttribute("marker-end", isVideo ? "url(#m4-blue)" : "url(#m4-muted)");
+      });
     }
 
+    // View 4: Interactive UAL Loss Explorer
+    function initUalExplorer() {
+      const svgWrap = document.getElementById("method-ual-svg");
+      const slider = document.getElementById("method-ual-slider");
+      const pValEl = document.getElementById("method-ual-p-val");
+      const readoutEl = document.getElementById("method-ual-readout");
+      const summaryEl = document.getElementById("method-ual-summary");
+      const presetBtns = document.querySelectorAll(".ual-preset-row .btn-mini");
+      if (!svgWrap || !slider) return;
+
+      if (summaryEl) {
+        summaryEl.textContent =
+          `本地复现统计：PVTv2-B2 在 COD10K-TE (${codCount.toLocaleString()} 张) 上平均 UAL 仅 ${codMeanUal.toFixed(4)}，绝大部分像素集中于 p→0 或 p→1，仅物体边缘保留极细过渡带。`;
+      }
+
+      function renderUal(pInt) {
+        const p = pInt / 100.0;
+        const ual = 1.0 - Math.pow(Math.abs(2.0 * p - 1.0), 2);
+        const gradUal = 4.0 * Math.abs(1.0 - 2.0 * p);
+        const bceFg = -Math.log(Math.max(p, 1e-4));
+        const zone = p <= 0.15 ? "Confident BG" : (p >= 0.85 ? "Confident FG" : "Ambiguous Edge");
+
+        pValEl.textContent = `p = ${p.toFixed(2)}`;
+        presetBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.p, 10) === pInt));
+
+        readoutEl.innerHTML =
+          `<div class="ual-stat"><div class="ual-stat-val accent">${ual.toFixed(4)}</div><div class="ual-stat-lbl">L_UAL(p) = 1−|2p−1|²</div></div>` +
+          `<div class="ual-stat"><div class="ual-stat-val">${bceFg.toFixed(3)}</div><div class="ual-stat-lbl">L_BCE (if GT = 1)</div></div>` +
+          `<div class="ual-stat"><div class="ual-stat-val">${gradUal.toFixed(2)}</div><div class="ual-stat-lbl">|∂L_UAL / ∂p| Slope</div></div>` +
+          `<div class="ual-stat"><div class="ual-stat-val">${zone}</div><div class="ual-stat-lbl">Prediction Regime</div></div>`;
+
+        const W = 580, H = 310;
+        const pad = { top: 24, right: 24, bottom: 44, left: 48 };
+        const pw = W - pad.left - pad.right;
+        const ph = H - pad.top - pad.bottom;
+
+        const xOf = (v) => pad.left + v * pw;
+        const yOf = (v) => pad.top + (1 - Math.min(1.5, v) / 1.5) * ph;
+
+        const ualPts = [];
+        const bcePts = [];
+        for (let i = 1; i <= 99; i++) {
+          const pv = i / 100.0;
+          const uv = 1 - Math.pow(Math.abs(2 * pv - 1), 2);
+          ualPts.push(`${xOf(pv).toFixed(1)},${yOf(uv).toFixed(1)}`);
+          const bv = -Math.log(pv);
+          if (bv <= 1.5) bcePts.push(`${xOf(pv).toFixed(1)},${yOf(bv).toFixed(1)}`);
+        }
+
+        const cx = xOf(p);
+        const cyUal = yOf(ual);
+        const cyBce = bceFg <= 1.5 ? yOf(bceFg) : null;
+
+        let gridSvg = "";
+        [0, 0.5, 1.0, 1.5].forEach((yv) => {
+          const y = yOf(yv);
+          gridSvg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#f1f3f5" />`;
+          gridSvg += `<text x="${pad.left - 8}" y="${y + 3}" text-anchor="end" fill="#6b7280" font-size="10" font-family="var(--font-mono)">${yv.toFixed(1)}</text>`;
+        });
+        [0, 0.25, 0.5, 0.75, 1.0].forEach((xv) => {
+          const x = xOf(xv);
+          gridSvg += `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${pad.top + ph}" stroke="#f8fafc" />`;
+          gridSvg += `<text x="${x}" y="${H - 22}" text-anchor="middle" fill="#6b7280" font-size="10" font-family="var(--font-mono)">${xv.toFixed(2)}</text>`;
+        });
+
+        svgWrap.innerHTML =
+          `<svg viewBox="0 0 ${W} ${H}" class="chart-svg">` +
+          `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#ffffff" />` +
+          // Highlight high-ambiguity middle band [0.3, 0.7]
+          `<rect x="${xOf(0.3)}" y="${pad.top}" width="${xOf(0.7) - xOf(0.3)}" height="${ph}" fill="#fff7ed" />` +
+          `<text x="${xOf(0.5)}" y="${pad.top + 14}" text-anchor="middle" fill="#c2410c" font-size="9.8" font-weight="600">High-Ambiguity Penalty Zone</text>` +
+          gridSvg +
+          `<line x1="${pad.left}" y1="${pad.top + ph}" x2="${W - pad.right}" y2="${pad.top + ph}" stroke="#d1d5db" />` +
+          `<line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top + ph}" stroke="#d1d5db" />` +
+          `<polyline points="${bcePts.join(" ")}" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" />` +
+          `<polyline points="${ualPts.join(" ")}" fill="none" stroke="#c2410c" stroke-width="2.6" />` +
+          `<line x1="${cx}" y1="${pad.top}" x2="${cx}" y2="${pad.top + ph}" stroke="#16181d" stroke-width="1.3" stroke-dasharray="3 3" />` +
+          `<circle cx="${cx}" cy="${cyUal}" r="5.5" fill="#c2410c" stroke="#ffffff" stroke-width="2" />` +
+          (cyBce !== null ? `<circle cx="${cx}" cy="${cyBce}" r="4.2" fill="#64748b" stroke="#ffffff" stroke-width="1.6" />` : "") +
+          `<text x="${W / 2}" y="${H - 5}" text-anchor="middle" fill="#4b5563" font-size="10.5" font-weight="600">Predicted Probability p</text>` +
+          `<text x="14" y="${H / 2}" text-anchor="middle" fill="#4b5563" font-size="10.5" font-weight="600" transform="rotate(-90 14 ${H / 2})">Loss Value</text>` +
+          // Legend cleanly placed in upper-right white margin (zero overlap with center band)
+          `<line x1="${W - 156}" y1="${pad.top + 14}" x2="${W - 138}" y2="${pad.top + 14}" stroke="#c2410c" stroke-width="2.6" />` +
+          `<text x="${W - 133}" y="${pad.top + 18}" fill="#c2410c" font-size="9.8" font-weight="650">L_UAL = 1−|2p−1|²</text>` +
+          `<line x1="${W - 156}" y1="${pad.top + 32}" x2="${W - 138}" y2="${pad.top + 32}" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" />` +
+          `<text x="${W - 133}" y="${pad.top + 36}" fill="#475569" font-size="9.8" font-weight="600">L_BCE (GT = 1)</text>` +
+          `</svg>`;
+      }
+
+      slider.addEventListener("input", () => renderUal(parseInt(slider.value, 10)));
+      presetBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          const v = parseInt(b.dataset.p, 10);
+          slider.value = String(v);
+          renderUal(v);
+        });
+      });
+      renderUal(50);
+    }
+
+    if (viewTabs) {
+      viewTabs.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+    }
     btnImg.addEventListener("click", () => setArchMode("image"));
     btnVid.addEventListener("click", () => setArchMode("video"));
     nodes.forEach((n) => {
@@ -436,7 +615,10 @@
       });
     });
 
+    initUalExplorer();
     setArchMode("image");
+    showInspector("triplet");
+    switchView("overview");
   }
 
   global.ZoomLabs = {
