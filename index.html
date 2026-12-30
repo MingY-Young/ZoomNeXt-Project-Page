@@ -482,34 +482,8 @@
       </div>
     </section>
 
-    <!-- 9. QUALITATIVE GRIDS & KEY FINDINGS -->
-    <section class="section section-tinted" id="grids-gallery">
-      <div class="container prose-narrow head-block">
-        <h2 class="section-heading">Qualitative Comparisons, Key Findings &amp; Scope</h2>
-        <p class="section-lead">
-          下方展示四大 ICOD 基准上的多骨干定性分割对比，以及补充实验高清拼图（点击任意图卡可在全屏灯箱中以 100% 原图分辨率查看）。
-        </p>
-      </div>
-
-      <div class="container media-wide">
-        <div class="qual-matrix-wrap" id="qual-backbone-matrix"></div>
-        <div class="grids-mosaic two-col mt-32" id="grids-mosaic"></div>
-
-        <div class="reflection-grid mt-32">
-          <div class="reflection-col">
-            <h3>Key Experimental Findings</h3>
-            <ul id="reflection-findings"></ul>
-          </div>
-          <div class="reflection-col">
-            <h3>Engineering Notes &amp; Scope Boundaries</h3>
-            <ul id="reflection-engineering"></ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 10. BIBTEX (Centered Narrow Column like LoopViM / Nerfies) -->
-    <section class="section" id="bibtex">
+    <!-- 9. BIBTEX (Centered Narrow Column like LoopViM / Nerfies) -->
+    <section class="section section-tinted" id="bibtex">
       <div class="container prose-narrow">
         <div class="bibtex-head">
           <h2 class="section-heading bibtex-title">BibTeX</h2>
@@ -529,26 +503,6 @@
       <p class="footer-meta" id="footer-meta"></p>
     </div>
   </footer>
-
-  <!-- Fullscreen Image Lightbox Modal -->
-  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="高清拼图预览">
-    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
-    <div class="lightbox-dialog">
-      <div class="lightbox-header">
-        <span id="lightbox-title"></span>
-        <div class="lightbox-actions">
-          <button class="btn-subtle" id="lightbox-zoom-btn" type="button">100% Native</button>
-          <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="lightbox-body" id="lightbox-body">
-        <img id="lightbox-img" alt="高清拼图预览" />
-      </div>
-      <div class="lightbox-footer" id="lightbox-caption"></div>
-    </div>
-  </div>
 
   <!-- Offline file:// fallback data (HTTP loads ./data/site_data.json via fetch) -->
   <script src="./data/site_data.js"></script>
