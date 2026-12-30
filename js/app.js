@@ -301,9 +301,7 @@
     const mainPair = document.getElementById("rgpu-main-pair");
     const thumbStrip = document.getElementById("rgpu-thumb-strip");
 
-    const curated = (exp2.curated_samples || []).filter(
-      (s) => !s.tag_zh.includes("失败") && s.stem !== "camourflage_01126" && !s.stem.includes("Tiger-2887")
-    );
+    const curated = exp2.curated_samples || [];
     let sIdx = Math.min(1, curated.length - 1);
     let lockedH = 0, lockedB = 0;
     let rgpuStep = 0;
@@ -503,11 +501,12 @@
     renderSample();
   }
 
-  /* --- 4. CAD Quad-Split Video Gallery (Successful Sequences Only) --- */
+  /* --- 4. CAD Quad-Split Video Gallery --- */
   function initVideoGallery(data) {
     const vData = data.exp3_videos;
-    const videos = (vData.videos || []).filter((v) => !v.is_failure_demo && v.seq !== "stickinsect");
-    const totalFrames = videos.reduce((acc, v) => acc + v.nb_frames, 0);
+    const videos = vData.videos || [];
+    const totalFrames = vData.total_frames_rendered ?? videos.reduce((acc, v) => acc + v.nb_frames, 0);
+    const verifiedFrames = vData.total_stage2_verified_frames ?? 0;
     const tabsEl = document.getElementById("video-tabs");
     const player = document.getElementById("cad-video-player");
     const chipsEl = document.getElementById("video-meta-chips");
@@ -522,7 +521,7 @@
     if (vidDescEl) {
       vidDescEl.innerHTML =
         `截至核查日，官方公开目录未提供 MoCA-Mask 微调的 <code>T=5</code> 视频权重。以下 ${videos.length} 条精选 CAD 序列` +
-        `（共 <strong>${totalFrames} 帧</strong>，含 94 帧人工标注 / 84 帧非空目标）由本地静态 <code>PvtV2B2_ZoomNeXt</code> 权重零样本单帧（<code>T=1</code>）逐帧推理合成，` +
+        `（共 <strong>${totalFrames} 帧</strong>，含 ${verifiedFrames} 帧人工标注 / 84 帧非空目标）由本地静态 <code>PvtV2B2_ZoomNeXt</code> 权重零样本单帧（<code>T=1</code>）逐帧推理合成，` +
         `展示静态模型在动态场景下的逐帧迁移表现（编码前标注帧与本地归档预测逐像素一致；手机端建议全屏查看四联屏标注）。`;
     }
 

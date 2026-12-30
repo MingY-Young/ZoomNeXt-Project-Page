@@ -22,7 +22,6 @@
 
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
-  --danger-line: #fecaca;
   --success: #15803d;
 
   --radius-sm: 6px;
@@ -397,8 +396,6 @@ button, input, select { font-family: inherit; }
   color: #ffffff;
   font-weight: 600;
 }
-.pill-btn.is-fail { border-color: var(--danger-line); color: var(--danger); background: var(--danger-soft); }
-.pill-btn.is-fail.active { background: var(--danger); border-color: var(--danger); color: #ffffff; }
 
 .btn-subtle, .btn-mini {
   border: 1px solid var(--line-strong);
@@ -1009,17 +1006,6 @@ section[id] { scroll-margin-top: 60px; }
   gap: 4px;
 }
 .video-tab-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; font-family: var(--font-mono); }
-.fail-tag {
-  font-size: 0.67rem;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--danger-soft);
-  color: var(--danger);
-  border: 1px solid var(--danger-line);
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
 
 /* --- Charts & Classic Academic Three-Line Tables (Booktabs) --- */
 .charts-two-col {

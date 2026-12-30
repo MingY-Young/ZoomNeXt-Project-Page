@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 import re
 import shutil
-import struct
 from tempfile import NamedTemporaryFile
 
 
@@ -19,17 +18,17 @@ JS_PREFIX = "window.ZOOMNEXT_SITE_DATA = "
 JSON_LIMIT = 200_000
 VIDEO_LIMIT = 15_000_000
 ASSET_COUNTS = {
-    "slider": 56,
+    "slider": 42,
     "intervention": 32,
-    "mechanism": 132,
-    "videos": 8,
-    "grids": 6,
+    "mechanism": 88,
+    "videos": 6,
 }
 MODELS = ("EffB1_ZoomNeXt", "EffB4_ZoomNeXt", "PvtV2B2_ZoomNeXt")
 DATASETS = ("chameleon", "camo_te", "cod10k_te", "nc4k")
+EXCLUDED_VIDEO_SEQS = frozenset({"stickinsect"})
 SLIDER_FIELDS = (
     "sample_id", "dataset", "dataset_display", "role", "description",
-    "display_location", "stem", "width", "height", "fg_ratio", "metrics_by_model",
+    "stem", "width", "height", "fg_ratio", "metrics_by_model",
 )
 INTERVENTION_FIELDS = (
     "dataset", "dataset_display", "stem", "tag_zh", "width", "height",
@@ -53,32 +52,17 @@ FFPROBE_FIELDS = (
     "nb_frames", "codec", "pix_fmt", "duration_sec", "size_bytes", "size_mb",
     "width", "height",
 )
-GRID_LABELS = {
-    "backbone_comparison_grid": (
-        "三种骨干网络的静态伪装目标检测对比",
-        "展示 EffB1、EffB4 与 PVTv2-B2 在代表性 ICOD 图像上的预测和真值。",
-    ),
-    "ual_and_failure_grid": (
-        "UAL 输出极化图（未校准）与定位误差",
-        "并排展示未校准 UAL 输出极化热图、二值定位误差与代表性失败案例。",
-    ),
-    "zoom_intervention_grid": (
-        "多尺度推理干预",
-        "固定官方权重，比较 4 组样本在 5 种推理条件下的预测。",
-    ),
-    "mhsiu_4head_attention_grid": (
-        "MHSIU 四头交互分支注意力",
-        "可视化 siu_5 的四个注意力头在经 initial_merge 混合后的三个交互分支上的空间权重。",
-    ),
-    "rgpu_feature_evolution_grid": (
-        "RGPU 特征演化",
-        "可视化 hmu_5 到 hmu_2 的特征响应。",
-    ),
-    "cad_video_keyframes_grid": (
-        "CAD 视频关键帧",
-        "展示静态 PVTv2-B2 权重对四段 CAD 序列逐帧推理的结果。",
-    ),
-}
+
+
+def is_success_slider_sample(record):
+    return record.get("role") != "failure"
+
+
+def is_success_mechanism_sample(record):
+    return (
+        "failure" not in record.get("sample_id", "").casefold()
+        and "失败" not in record.get("tag_zh", "")
+    )
 
 
 def read_json(path):
@@ -109,14 +93,6 @@ def sha256(path):
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
-
-
-def png_dimensions(path):
-    with path.open("rb") as stream:
-        header = stream.read(24)
-    if len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR":
-        raise ValueError(f"Missing PNG IHDR: {path}")
-    return struct.unpack(">II", header[16:24])
 
 
 def map_paths(value, transform):
@@ -234,11 +210,19 @@ def compile_cad(stage2):
     return {"models": models, "paper_ref": stage2["paper_cad_reference"]}
 
 
-def compile_samples(records, entries, assets, stage_dir, name, fields, count, per_sample):
-    if len(records) != count or len(entries) != count:
-        raise ValueError(f"Wrong sample count in {name}")
+def compile_samples(
+    records, entries, assets, stage_dir, name, fields,
+    source_count, expected_count, per_sample, keep=None,
+):
+    if len(records) != source_count or len(entries) != source_count:
+        raise ValueError(f"Wrong upstream sample count in {name}")
     samples = []
     for source, manifest in zip(records, entries, strict=True):
+        for key in source.keys() & manifest.keys():
+            if source[key] != manifest[key]:
+                raise ValueError(f"Sample field {key} differs in manifest: {source['stem']}")
+        if keep is not None and not keep(source):
+            continue
         directory = name
         if name == "intervention":
             directory += f"/{source['dataset']}_{source['stem']}"
@@ -247,11 +231,22 @@ def compile_samples(records, entries, assets, stage_dir, name, fields, count, pe
         sample = select(source, fields)
         sample["assets"] = assets.sample_assets(source, manifest, stage_dir, directory, per_sample)
         samples.append(sample)
+    if len(samples) != expected_count:
+        raise ValueError(f"Wrong packaged sample count in {name}: {len(samples)} != {expected_count}")
     return samples
 
 
 def compile_videos(exp3, manifest, assets):
+    upstream_totals = {
+        "total_frames_rendered": sum(row["ffprobe"]["nb_frames"] for row in exp3["videos"]),
+        "total_stage2_verified_frames": sum(row["stage2_pixel_verified_frames"] for row in exp3["videos"]),
+        "total_stage2_pixel_diffs": sum(row["stage2_pixel_diff_count"] for row in exp3["videos"]),
+    }
+    if upstream_totals != select(exp3, upstream_totals):
+        raise ValueError("Upstream CAD video totals disagree with individual video records")
+
     videos = []
+    kept_sources = []
     stage_dir = "stage3_experiments"
     for source, entry in zip(exp3["videos"], manifest["cad_demo_videos"], strict=True):
         video = select(source, VIDEO_FIELDS)
@@ -260,50 +255,38 @@ def compile_videos(exp3, manifest, assets):
             video[field] = f"{stage_dir}/{source[f'{field}_rel']}"
         if video != entry:
             raise ValueError(f"Video metadata disagrees with manifest: {source['seq']}")
+        if source["seq"] in EXCLUDED_VIDEO_SEQS:
+            continue
         for field in ("video", "poster"):
             video[field] = assets.add(video[field], "videos")
         if video["size_bytes"] != assets.files[video["video"]].stat().st_size:
             raise ValueError(f"Video size disagrees with ffprobe: {source['seq']}")
-        video["is_failure_demo"] = source["seq"] == "stickinsect"
         videos.append(video)
-    result = select(exp3, (
-        "inference_mode", "total_frames_rendered", "total_stage2_verified_frames",
-        "total_stage2_pixel_diffs",
-    ))
-    result["videos"] = videos
-    totals = {
+        kept_sources.append(source)
+
+    if len(videos) != 3:
+        raise ValueError(f"Wrong packaged CAD video count: {len(videos)}")
+
+    return {
+        "inference_mode": exp3["inference_mode"],
         "total_frames_rendered": sum(video["nb_frames"] for video in videos),
-        "total_stage2_verified_frames": sum(row["stage2_pixel_verified_frames"] for row in exp3["videos"]),
-        "total_stage2_pixel_diffs": sum(row["stage2_pixel_diff_count"] for row in exp3["videos"]),
+        "total_stage2_verified_frames": sum(row["stage2_pixel_verified_frames"] for row in kept_sources),
+        "total_stage2_pixel_diffs": sum(row["stage2_pixel_diff_count"] for row in kept_sources),
+        "videos": videos,
     }
-    if totals != select(result, totals):
-        raise ValueError("CAD video totals disagree with individual video records")
-    return result
 
 
-def compile_grids(stage2, stage3, manifest, assets):
-    grids = []
-    for group, stage, stage_dir in (
-        ("stage2", 2, "stage2_reproduction"),
-        ("stage3", 3, "stage3_experiments"),
-    ):
-        sources = stage3["display_metadata"][f"{group}_visual_grids"]
-        if sources != manifest["visual_grids"][group]:
-            raise ValueError(f"Grid paths disagree with manifest: {group}")
-        for grid_id, relative in sources.items():
-            if not relative.startswith(f"{stage_dir}/"):
-                raise ValueError(f"Grid is outside {stage_dir}: {relative}")
-            if stage == 2 and relative != f"{stage_dir}/{stage2['visuals'][grid_id]}":
-                raise ValueError(f"Grid disagrees with Stage 2 results: {grid_id}")
-            src = assets.add(relative, "grids")
-            path = assets.files[src]
-            width, height = png_dimensions(path)
-            title, caption = GRID_LABELS[grid_id]
-            grids.append({
-                "id": grid_id, "stage": stage, "title_zh": title, "caption_zh": caption,
-                "src": src, "width": width, "height": height, "size_bytes": path.stat().st_size,
-            })
-    return grids
+def compile_scope_matrix(stage2):
+    rows = []
+    for row in stage2["reproduction_scope_matrix"]:
+        item = dict(row)
+        if item["paper_item"] == "Fig. 7":
+            item["coverage"] = (
+                "以首屏交互分屏与多图层对比本地 3 骨干静态预测；"
+                "原图样例集合、外部对比方法与 T=5 视频面板未复现。"
+            )
+        rows.append(item)
+    return rows
 
 
 def compute_kpis(icod, exp1, exp2, exp3):
@@ -355,22 +338,22 @@ def compile_site(source_root, generated_at):
     assets = AssetPlan(source_root)
     slider = compile_samples(
         stage2["representative_samples"], manifest["interactive_slider_samples"], assets,
-        stage2_dir, "slider", SLIDER_FIELDS, 8, 7,
+        stage2_dir, "slider", SLIDER_FIELDS, 8, 6, 7, keep=is_success_slider_sample,
     )
     exp1_src = stage3["exp1_zoom_intervention"]
     exp1 = select(exp1_src, ("framing_note", "conditions", "results"))
     exp1["showcase_samples"] = compile_samples(
         exp1_src["showcase_samples"], manifest["zoom_intervention_samples"],
-        assets, stage3_dir, "intervention", INTERVENTION_FIELDS, 4, 8,
+        assets, stage3_dir, "intervention", INTERVENTION_FIELDS, 4, 4, 8,
     )
     exp2_src = stage3["exp2_mechanism_probes"]
     exp2 = select(exp2_src, ("model_name", "architectural_note", "chameleon_76_stage_statistics"))
     exp2["curated_samples"] = compile_samples(
         exp2_src["curated_samples"], manifest["mechanism_probe_samples"],
-        assets, stage3_dir, "mechanism", MECHANISM_FIELDS, 6, 22,
+        assets, stage3_dir, "mechanism", MECHANISM_FIELDS, 6, 4, 22,
+        keep=is_success_mechanism_sample,
     )
     exp3 = compile_videos(stage3["exp3_cad_videos"], manifest, assets)
-    grids = compile_grids(stage2, stage3, manifest, assets)
     counts = Counter(url.split("/")[2] for url in assets.files)
     if counts != ASSET_COUNTS:
         raise ValueError(f"Asset counts disagree with the contract: {dict(counts)}")
@@ -401,12 +384,11 @@ def compile_site(source_root, generated_at):
             },
             "calibration_rn50": stage2["efficiency_calibration"],
         },
-        "scope_matrix": stage2["reproduction_scope_matrix"],
+        "scope_matrix": compile_scope_matrix(stage2),
         "slider_samples": slider,
         "exp1_intervention": exp1,
         "exp2_mechanism": exp2,
         "exp3_videos": exp3,
-        "visual_grids": grids,
     }, assets.files
 
 
@@ -440,6 +422,46 @@ def copy_asset(source, target):
     replace_file(target, write, digest)
 
 
+def sync_assets(files):
+    """Copy every planned asset and prune stale files and empty directories under assets/."""
+    expected_targets = set()
+    total_bytes = 0
+    for url, source in files.items():
+        target = project_path(SITE_ROOT, url)
+        copy_asset(source, target)
+        expected_targets.add(target.resolve())
+        total_bytes += target.stat().st_size
+
+    assets_root = (SITE_ROOT / "assets").resolve()
+    removed_files = 0
+    removed_dirs = 0
+    if assets_root.is_dir():
+        existing_paths = sorted(
+            assets_root.rglob("*"),
+            key=lambda path: len(path.parts),
+            reverse=True,
+        )
+        for existing in existing_paths:
+            if existing.is_symlink():
+                existing.unlink()
+                removed_files += 1
+                continue
+            resolved = existing.resolve()
+            if not resolved.is_relative_to(assets_root):
+                raise ValueError(f"Refusing to modify path outside assets/: {existing}")
+            if existing.is_file():
+                if resolved not in expected_targets:
+                    existing.unlink()
+                    removed_files += 1
+            elif existing.is_dir():
+                try:
+                    existing.rmdir()
+                    removed_dirs += 1
+                except OSError:
+                    pass
+    return total_bytes, removed_files, removed_dirs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, default=SITE_ROOT.parent,
@@ -452,15 +474,13 @@ def main():
     if len(json_bytes) >= JSON_LIMIT:
         raise ValueError(f"site_data.json exceeds the {JSON_LIMIT:,} B budget: {len(json_bytes):,} B")
 
-    total_bytes = 0
-    for url, source in files.items():
-        target = project_path(SITE_ROOT, url)
-        copy_asset(source, target)
-        total_bytes += target.stat().st_size
+    total_bytes, removed_files, removed_dirs = sync_assets(files)
     js_bytes = (JS_PREFIX + encoded + ";\n").encode("utf-8")
     replace_file(project_path(SITE_ROOT, "data/site_data.json"), lambda stream: stream.write(json_bytes))
     replace_file(project_path(SITE_ROOT, "data/site_data.js"), lambda stream: stream.write(js_bytes))
     print(f"Packaged {len(files)} assets: {total_bytes:,} B ({total_bytes / 1024**2:.2f} MiB)")
+    if removed_files or removed_dirs:
+        print(f"Pruned stale assets: {removed_files} files, {removed_dirs} empty directories")
     print(f"site_data.json: {len(json_bytes):,} B; site_data.js: {len(js_bytes):,} B")
     print("Top-level keys: " + ", ".join(payload))
 

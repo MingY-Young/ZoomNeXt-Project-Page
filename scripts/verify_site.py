@@ -36,6 +36,29 @@ JS_PATH = re.compile(
 )
 
 
+FORBIDDEN_DATA_TOKENS = (
+    "stickinsect",
+    "Tiger-2887",
+    "camourflage_01126",
+    "is_failure_demo",
+    "ual_and_failure_grid",
+    "失败案例",
+    "失败样例",
+    "失败诊断",
+    "低 IoU 失败",
+)
+FORBIDDEN_FRONTEND_PATTERNS = (
+    re.compile(r"stickinsect", re.I),
+    re.compile(r"Tiger-2887", re.I),
+    re.compile(r"camourflage_01126", re.I),
+    re.compile(r"is_failure_demo"),
+    re.compile(r"ual_and_failure_grid", re.I),
+    re.compile(r"\bis-fail\b"),
+    re.compile(r"\bfail-tag\b"),
+    re.compile(r"""role\s*!==?\s*['"]failure['"]"""),
+)
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -96,6 +119,12 @@ def verify_assets(data, sources):
         for path in (SITE_ROOT / "assets").rglob("*") if path.is_file()
     }
     require(packaged == references, f"Missing or unreferenced assets: {packaged ^ references}")
+    empty_dirs = [
+        path.relative_to(SITE_ROOT).as_posix()
+        for path in (SITE_ROOT / "assets").rglob("*")
+        if path.is_dir() and not any(path.iterdir())
+    ]
+    require(not empty_dirs, f"Empty directories under assets/: {empty_dirs}")
     total = 0
     for url, source in sources.items():
         target = project_path(SITE_ROOT, url)
@@ -110,7 +139,82 @@ def verify_assets(data, sources):
     require((SITE_ROOT / ".nojekyll").read_bytes() == b"", ".nojekyll must be empty")
     categories = ", ".join(f"{key}={count}" for key, count in ASSET_COUNTS.items())
     print(f"PASS SHA-256 and portable links for {len(packaged)} assets ({categories})")
-    print(f"PASS video size limits, .nojekyll, and asset budget: {total:,} B ({total / 1024**2:.2f} MiB)")
+    print(f"PASS video size limits, .nojekyll, zero empty dirs, and asset budget: {total:,} B ({total / 1024**2:.2f} MiB)")
+    return packaged
+
+
+def verify_showcase_cleanliness(data, json_bytes, packaged):
+    require("visual_grids" not in data, "Unused visual_grids key must not be packaged")
+    require(
+        not any(url.startswith("./assets/grids/") for url in packaged),
+        "Unused grids assets must not be packaged",
+    )
+    require(len(data["slider_samples"]) == 6, f"Expected 6 slider samples, got {len(data['slider_samples'])}")
+    require(
+        all(s.get("role") != "failure" and "display_location" not in s for s in data["slider_samples"]),
+        "Slider samples must contain only showcased success samples without grid metadata",
+    )
+    curated = data["exp2_mechanism"]["curated_samples"]
+    require(len(curated) == 4, f"Expected 4 mechanism curated samples, got {len(curated)}")
+    require(
+        all("failure" not in s["sample_id"].casefold() and "失败" not in s["tag_zh"] for s in curated),
+        "Mechanism curated samples must exclude failure cases",
+    )
+    exp3 = data["exp3_videos"]
+    require(len(exp3["videos"]) == 3, f"Expected 3 CAD videos, got {len(exp3['videos'])}")
+    require(
+        all("is_failure_demo" not in v and v["seq"] != "stickinsect" for v in exp3["videos"]),
+        "CAD videos must exclude stickinsect and omit is_failure_demo flag",
+    )
+    require(
+        exp3["total_frames_rendered"] == 353
+        and exp3["total_stage2_verified_frames"] == 94
+        and exp3["total_stage2_pixel_diffs"] == 0,
+        "CAD video totals must match the 3 showcased sequences (353 frames, 94 verified, 0 diffs)",
+    )
+    require(
+        data["kpis"]["video_count"] == 3 and data["kpis"]["total_video_frames"] == 353,
+        "KPIs must match the 3 showcased CAD videos (353 frames)",
+    )
+
+    # Objective scientific statistics must remain completely intact.
+    inv = data["icod"]["inventory"]
+    require(
+        inv["verified_prediction_count"] == 19419
+        and inv["evaluation_records"] == 6473
+        and inv["unique_images"] == 6470,
+        "ICOD objective inventory statistics were unexpectedly altered",
+    )
+    require(
+        data["exp1_intervention"]["results"]["PvtV2B2_ZoomNeXt"]["cod10k_te"][
+            "full_triplet_05_10_15"
+        ]["size_stratified"]["small_lt2pct"]["count"] == 390,
+        "Exp 3.1 COD10K small-target stratification count was unexpectedly altered",
+    )
+    require(
+        set(data["exp2_mechanism"]["chameleon_76_stage_statistics"]) == {"siu_5", "siu_4", "siu_3", "siu_2"},
+        "Exp 3.2 CHAMELEON 76-image stage statistics were unexpectedly altered",
+    )
+    require(len(data["cad"]["models"]) == 3, "CAD full evaluation statistics were unexpectedly altered")
+
+    json_text = json_bytes.decode("utf-8")
+    for token in FORBIDDEN_DATA_TOKENS:
+        require(token.casefold() not in json_text.casefold(), f"Forbidden failure token in site_data.json: {token}")
+
+    frontend_files = [
+        *(path for path in (SITE_ROOT / "index.html",) if path.is_file()),
+        *sorted((SITE_ROOT / "css").rglob("*.css")),
+        *sorted((SITE_ROOT / "js").rglob("*.js")),
+        *sorted((SITE_ROOT / "js").rglob("*.mjs")),
+    ]
+    for path in frontend_files:
+        text = path.read_text(encoding="utf-8-sig")
+        for pattern in FORBIDDEN_FRONTEND_PATTERNS:
+            require(
+                not pattern.search(text),
+                f"Forbidden failure filter/style pattern {pattern.pattern!r} found in {path.relative_to(SITE_ROOT)}",
+            )
+    print("PASS anti-regression check: zero failure-case assets/data/filters and intact scientific stats")
 
 
 def css_links(css):
@@ -313,7 +417,8 @@ def main():
     args = parser.parse_args()
     try:
         data, assets, json_bytes = verify_data(args.source_dir.resolve())
-        verify_assets(data, assets)
+        packaged = verify_assets(data, assets)
+        verify_showcase_cleanliness(data, json_bytes, packaged)
         if not args.skip_frontend:
             verify_frontend()
         verify_http(data, json_bytes)

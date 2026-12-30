@@ -89,7 +89,7 @@
      LAB 1: Interactive Camouflage Comparison + 2.5x Loupe
      -------------------------------------------------------------------------- */
   function initSpotSliderLab(siteData) {
-    const samples = (siteData.slider_samples || []).filter((s) => s.role !== "failure");
+    const samples = siteData.slider_samples || [];
     if (!samples.length) return;
 
     const pillsEl = document.getElementById("slider-sample-pills");

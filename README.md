@@ -21,7 +21,7 @@ python scripts/serve_preview.py --port 8080
 | `index.html`、`css/`、`js/` | 页面、样式和交互逻辑 |
 | `data/site_data.json` | 指标、样本和素材链接 |
 | `data/site_data.js` | 同一份数据的离线加载入口，赋值给全局变量 `window.ZOOMNEXT_SITE_DATA` |
-| `assets/` | 滑块样本、推理干预、机制图、视频与海报、总览拼图 |
+| `assets/` | 滑块样本、推理干预、机制图、视频与海报 |
 | `scripts/` | 数据打包、本地预览和自动校验 |
 | `.nojekyll` | 让 GitHub Pages 直接发布静态文件 |
 
@@ -34,7 +34,7 @@ python scripts/serve_preview.py --port 8080
 & 'D:\anaconda3\envs\zoomnext\python.exe' -B scripts/verify_site.py
 ```
 
-两个脚本默认从站点的上一级目录读取同级的 `ZoomNeXt`、`stage2_reproduction` 与 `stage3_experiments`。若源目录放在别处，给两个命令都加上 `--source-dir <源目录的共同父目录>`。重建会逐字节复制清单里的素材并检查 SHA-256。校验会对照实验源数据及文件、检查已有前端的本地静态链接，并启动随机端口实测 JSON 加载和 MP4 的 HTTP 字节范围响应。预览与发布只需要已生成的站点目录。
+两个脚本默认从站点的上一级目录读取同级的 `ZoomNeXt`、`stage2_reproduction` 与 `stage3_experiments`。若源目录放在别处，给两个命令都加上 `--source-dir <源目录的共同父目录>`。重建仅打包页面展示的成功样例素材，逐字节复制并检查 SHA-256，同时自动清理 `assets/` 下的旧残留文件与空目录。校验会对照实验源数据及文件、检查已有前端的本地静态链接，并启动随机端口实测 JSON 加载和 MP4 的 HTTP 字节范围响应。预览与发布只需要已生成的站点目录。
 
 ## 发布到 GitHub Pages
 
