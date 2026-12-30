@@ -66,36 +66,31 @@
       .join("");
 
     const k = data.kpis;
-    const pvtLat = data.efficiency.models.PvtV2B2_ZoomNeXt.fp32.latency_median_ms;
     const codSmallCnt = data.exp1_intervention.results.PvtV2B2_ZoomNeXt.cod10k_te.full_triplet_05_10_15.size_stratified.small_lt2pct.count;
     const chamCount = data.icod.inventory.dataset_image_counts.chameleon;
-    const shownVideos = (data.exp3_videos.videos || []).filter((v) => !v.is_failure_demo && v.seq !== "stickinsect");
-    const shownVideoFrames = shownVideos.reduce((acc, v) => acc + v.nb_frames, 0);
     document.getElementById("hero-kpis").innerHTML = [
       {
-        val: `${k.official_cells_exact_match} / ${k.official_cells_total}`,
-        lbl: "Table I / README 0.000 Match",
-        sub: `${k.total_icod_predictions.toLocaleString()} ICOD predictions`,
+        href: "#benchmarks",
+        val: "39/40 + 12/12",
+        lbl: "Table I & README Match (3dp)",
+        sub: `3 of 7 public weights · ${k.total_icod_predictions.toLocaleString()} preds`,
       },
       {
+        href: "#zoom-lab",
         val: `−${k.cod10k_small_zoomin_drop_pct.toFixed(2)} pp`,
-        lbl: "Small-Target Drop w/o 1.5×",
-        sub: `COD10K (<2%, N=${codSmallCnt})`,
+        lbl: "Small-Target IoU Drop w/o 1.5×",
+        sub: `COD10K (<2%, N=${codSmallCnt} · fixed weights)`,
       },
       {
+        href: "#mechanism-lab",
         val: `${k.mhsiu_head_div_growth_ratio.toFixed(2)}×`,
-        lbl: "MHSIU Head Diversity Growth",
-        sub: `CHAMELEON (N=${chamCount}, siu_5→siu_2)`,
-      },
-      {
-        val: `${shownVideoFrames} frames`,
-        lbl: `${shownVideos.length} CAD Quad-Split Videos`,
-        sub: `PVTv2-B2 FP32 ${pvtLat.toFixed(1)} ms`,
+        lbl: "siu_5 → siu_2 Head L1 Ratio",
+        sub: `CHAMELEON (N=${chamCount} · descriptive)`,
       },
     ]
       .map(
         (c) =>
-          `<div><div class="fact-val">${escHtml(c.val)}</div><div class="fact-lbl">${escHtml(c.lbl)}</div><div class="fact-sub">${escHtml(c.sub)}</div></div>`
+          `<a class="fact-item" href="${escHtml(c.href)}"><div class="fact-val">${escHtml(c.val)}</div><div class="fact-lbl">${escHtml(c.lbl)}</div><div class="fact-sub">${escHtml(c.sub)}</div></a>`
       )
       .join("");
 
@@ -129,11 +124,15 @@
     const tblWrap = document.getElementById("exp1-summary-table");
 
     const pvtDsMap = exp1.results.PvtV2B2_ZoomNeXt;
+    const effB4DsMap = exp1.results.EffB4_ZoomNeXt;
     const totalExp1Imgs = Object.values(pvtDsMap).reduce((acc, d) => acc + d.full_triplet_05_10_15.num_images, 0);
+    const totalEffB4Imgs = Object.values(effB4DsMap).reduce((acc, d) => acc + d.full_triplet_05_10_15.num_images, 0);
     const codFullSz = pvtDsMap.cod10k_te.full_triplet_05_10_15.size_stratified.small_lt2pct;
     const codNoZoomSz = pvtDsMap.cod10k_te.no_zoom_in_05_10_10.size_stratified.small_lt2pct;
+    const codUnifSz = pvtDsMap.cod10k_te.mhsiu_uniform_attn.size_stratified.small_lt2pct;
     const codDropPp = (codFullSz.mean_iou_05_raw - codNoZoomSz.mean_iou_05_raw) * 100;
     const codDropRel = ((codFullSz.mean_iou_05_raw - codNoZoomSz.mean_iou_05_raw) / codFullSz.mean_iou_05_raw) * 100;
+    const codUnifDropPp = (codFullSz.mean_iou_05_raw - codUnifSz.mean_iou_05_raw) * 100;
     const camoFullSz = pvtDsMap.camo_te.full_triplet_05_10_15.size_stratified.large_gt15pct;
     const camoAll15Sz = pvtDsMap.camo_te.all_high_15_15_15.size_stratified.large_gt15pct;
     const camoDropPp = (camoFullSz.mean_iou_05_raw - camoAll15Sz.mean_iou_05_raw) * 100;
@@ -142,18 +141,14 @@
     const exp1DescEl = document.getElementById("exp1-section-desc");
     if (exp1DescEl) {
       exp1DescEl.innerHTML =
-        `固定同一官方权重（明确区分于原文 Table V 150-epoch 重训），在 <strong>${totalExp1Imgs.toLocaleString()} 张测试图</strong>` +
-        `（<code>CHAMELEON + CAMO-TE + COD10K-TE</code>）上执行 ${exp1.conditions.length} 组受控推理期干预，定量衡量已训练网络对缩放输入分布与 MHSIU 空间权重的敏感性。`;
+        `固定已训练官方权重（不同于原文 Table V 150-epoch 重训）：在 <code>PVTv2-B2</code> 上测完 3 个基准共 <strong>${totalExp1Imgs.toLocaleString()} 条记录</strong>（含 3 张跨集重复，2,349 张唯一源图），并在 <code>EffB4</code> 上补测 CHAMELEON + CAMO-TE（${totalEffB4Imgs} 条），执行 ${exp1.conditions.length} 组受控推理干预。`;
     }
     const exp1CalloutEl = document.getElementById("exp1-callout-finding");
     if (exp1CalloutEl) {
       exp1CalloutEl.innerHTML =
-        `<strong>Summary (Fixed-Weight Sensitivity):</strong> ` +
-        `在 <code>COD10K-TE</code>（${pvtDsMap.cod10k_te.full_triplet_05_10_15.num_images.toLocaleString()} 张）上移除 <code>1.5×</code> 放大分支会使小目标（<code>&lt;2%</code>，N=${codFullSz.count}）IoU@0.5 下降 ` +
-        `<strong>−${codDropPp.toFixed(2)} pp</strong>（相对 −${codDropRel.toFixed(2)}%，<code>${codFullSz.mean_iou_05_raw.toFixed(4)} → ${codNoZoomSz.mean_iou_05_raw.toFixed(4)}</code>）；` +
-        `在 <code>CAMO-TE</code> 上将三路全替换为高分 <code>1.5×3</code> 会使大目标（<code>&gt;15%</code>，N=${camoFullSz.count}）下降 ` +
-        `<strong>−${camoDropPp.toFixed(2)} pp</strong>（相对 −${camoDropRel.toFixed(2)}%，<code>${camoFullSz.mean_iou_05_raw.toFixed(4)} → ${camoAll15Sz.mean_iou_05_raw.toFixed(4)}</code>）。` +
-        `此结果反映固定权重推理对三尺度分布互补性的敏感度，不等同于重新训练单尺度模型的上限对比。`;
+        `<strong>核心观察（固定权重分布外敏感性）：</strong>` +
+        `在 <code>COD10K-TE</code> 小目标（&lt;2%，N=${codFullSz.count}）上，将 1.5× 替换为 1.0× 使 IoU@0.5 下降 <strong>−${codDropPp.toFixed(2)} pp</strong>（相对 −${codDropRel.toFixed(1)}%），而固定 MHSIU 注意力为均权 1/3 仅降 <strong>−${codUnifDropPp.toFixed(2)} pp</strong>；` +
+        `在 <code>CAMO-TE</code> 大目标（&gt;15%，N=${camoFullSz.count}）上，三路全换高分 1.5×3 使 IoU@0.5 下降 <strong>−${camoDropPp.toFixed(2)} pp</strong>（相对 −${camoDropRel.toFixed(1)}%，同时主路网格由 384 变至 576）。`;
     }
     Array.from(chartSel.options).forEach((opt) => {
       const [mk, dk] = opt.value.split("::");
@@ -163,8 +158,15 @@
       if (n !== undefined) opt.textContent = `${mLabel} × ${dLabel} (${n.toLocaleString()})`;
     });
 
-    let sIdx = Math.min(1, exp1.showcase_samples.length - 1);
+    let sIdx = Math.min(2, exp1.showcase_samples.length - 1);
     let cId = "no_zoom_in_05_10_10";
+
+    const exp1SampleNotes = {
+      "COD10K-CAM-1-Aquatic-18-StarFish-1171": "近小目标样例（FG 2.73%，按 <2% 阈值归属 2–15% 中目标档；下方全量统计含 390 张 <2% 小目标）。",
+      "camourflage_00098": "高敏感极端样例（FG 5.61% 属中目标档；筛选自 CAMO-TE 基线 IoU≥0.78 候选池的复合退化极值，切至 MHSIU 均权 1/3 时 IoU 为 0.918）。",
+      "camourflage_00478": "复杂大伪装前景样例（FG 19.28% 属 >15% 大目标档；切至 1.5×3 可直观观察大目标退化）。",
+      "animal-71": "高置信稳定对照样例（FG 22.79% 属 >15% 大目标档；6 组条件下 IoU 均维持在 0.957–0.975）。",
+    };
 
     function renderComparison() {
       const s = exp1.showcase_samples[sIdx];
@@ -172,6 +174,7 @@
       const baseM = s.metrics_by_condition.full_triplet_05_10_15;
       const curM = s.metrics_by_condition[cId];
       const dIou = curM.iou_05 - baseM.iou_05;
+      const isBase = cId === "full_triplet_05_10_15";
       const isBad = dIou < -0.05;
 
       Array.from(samplePills.children).forEach((b, i) => b.classList.toggle("active", i === sIdx));
@@ -179,13 +182,13 @@
 
       gridEl.innerHTML = [
         {
-          head: "Input",
+          head: "Input (PVTv2-B2 Case)",
           cls: "",
           src: s.assets.input,
           foot: `${s.dataset_display} · ${s.width}×${s.height}`,
         },
         {
-          head: `Intervention: ${condObj.short_label}`,
+          head: isBase ? "Selected: Official Baseline (Same as Right)" : `Intervention: ${condObj.short_label}`,
           cls: isBad ? "warn" : "highlight",
           src: s.assets[cId],
           foot: `IoU=${curM.iou_05.toFixed(3)} (${dIou >= 0 ? "+" : ""}${dIou.toFixed(3)}) | MAE=${curM.mae.toFixed(4)}`,
@@ -212,7 +215,8 @@
         )
         .join("");
 
-      footEl.textContent = `Sample: ${s.tag_zh} (${s.stem}). 切换上方条件胶囊对比全部 6 组推理干预。`;
+      const note = exp1SampleNotes[s.stem] || `${s.tag_zh} (${s.stem})。`;
+      footEl.textContent = `[PVTv2-B2 · ${s.stem}] ${note}`;
     }
 
     exp1.showcase_samples.forEach((s, i) => {
@@ -266,10 +270,11 @@
         })
         .join("");
 
+      const baseSz = condMap[exp1.conditions[0].id].size_stratified;
       tblWrap.innerHTML =
         `<table class="data-table"><thead><tr>` +
         `<th>Condition</th><th>Sₘ (Δ)</th><th>wFᵦ (Δ)</th><th>MAE (Δ)</th><th>avgFᵦ</th><th>maxEₘ</th>` +
-        `<th>Small &lt;2%</th><th>Medium 2–15%</th><th>Large &gt;15%</th>` +
+        `<th>Small &lt;2% (n=${baseSz.small_lt2pct.count})</th><th>Medium 2–15% (n=${baseSz.medium_2to15pct.count})</th><th>Large &gt;15% (n=${baseSz.large_gt15pct.count})</th>` +
         `</tr></thead><tbody>${rows}</tbody></table>`;
     }
 
@@ -300,7 +305,7 @@
       (s) => !s.tag_zh.includes("失败") && s.stem !== "camourflage_01126" && !s.stem.includes("Tiger-2887")
     );
     let sIdx = Math.min(1, curated.length - 1);
-    let selH = 0, selB = 0;
+    let lockedH = 0, lockedB = 0;
     let rgpuStep = 0;
     let playTimer = null;
 
@@ -315,30 +320,31 @@
 
     function getRgpuSteps(s) {
       return [
-        { title: "0.5× Pre-Fusion (conv_s)", short: "0.5×", src: s.assets.raw_scales["0.5x"], desc: "融合前 siu_5.conv_s 通道 RMS 能量（全局上下文）" },
-        { title: "1.0× Pre-Fusion (conv_m)", short: "1.0×", src: s.assets.raw_scales["1.0x"], desc: "融合前 siu_5.conv_m 通道 RMS 能量（主体定位）" },
-        { title: "1.5× Pre-Fusion (conv_l)", short: "1.5×", src: s.assets.raw_scales["1.5x"], desc: "融合前 siu_5.conv_l 通道 RMS 能量（局部纹理）" },
-        { title: "RGPU Stage 5 (12×12)", short: "RGPU 5", src: s.assets.rgpu_stages.hmu_5, desc: "最深层语义粗定位（12×12）" },
-        { title: "RGPU Stage 4 (24×24)", short: "RGPU 4", src: s.assets.rgpu_stages.hmu_4, desc: "中深层结构成型（24×24）" },
-        { title: "RGPU Stage 3 (48×48)", short: "RGPU 3", src: s.assets.rgpu_stages.hmu_3, desc: "中浅层主体聚焦与背景抑制（48×48）" },
-        { title: "RGPU Stage 2 (96×96)", short: "RGPU 2", src: s.assets.rgpu_stages.hmu_2, desc: "最高分辨率边缘锐化（96×96）" },
-        { title: "Final Probability P", short: "Prob P", src: s.assets.prob, desc: `PVTv2-B2 最终输出概率图（bs=1 IoU@0.5 = ${s.iou_05.toFixed(4)}）` },
-        { title: "Ground Truth", short: "GT", src: s.assets.gt, desc: "人工标注真值边界对照" },
+        { title: "[Pre-Fusion] 0.5× (conv_s)", short: "Pre · 0.5×", src: s.assets.raw_scales["0.5x"], desc: "融合前并行特征（siu_5.conv_s 通道 RMS 能量）" },
+        { title: "[Pre-Fusion] 1.0× (conv_m)", short: "Pre · 1.0×", src: s.assets.raw_scales["1.0x"], desc: "融合前并行特征（siu_5.conv_m 通道 RMS 能量）" },
+        { title: "[Pre-Fusion] 1.5× (conv_l)", short: "Pre · 1.5×", src: s.assets.raw_scales["1.5x"], desc: "融合前并行特征（siu_5.conv_l 通道 RMS 能量）" },
+        { title: "[Decoder] RGPU 5 (12×12)", short: "RGPU 5", src: s.assets.rgpu_stages.hmu_5, desc: "解码第 1 级：最深层语义粗定位（12×12）" },
+        { title: "[Decoder] RGPU 4 (24×24)", short: "RGPU 4", src: s.assets.rgpu_stages.hmu_4, desc: "解码第 2 级：中深层结构成型（24×24）" },
+        { title: "[Decoder] RGPU 3 (48×48)", short: "RGPU 3", src: s.assets.rgpu_stages.hmu_3, desc: "解码第 3 级：主体聚焦与背景抑制（48×48）" },
+        { title: "[Decoder] RGPU 2 (96×96)", short: "RGPU 2", src: s.assets.rgpu_stages.hmu_2, desc: "解码第 4 级：高分辨率边缘锐化（96×96）" },
+        { title: "[Output] Prediction P", short: "Prob P", src: s.assets.prob, desc: `PVTv2-B2 最终输出概率图（bs=1 IoU@0.5 = ${s.iou_05.toFixed(4)}）` },
+        { title: "[External Ref] Ground Truth", short: "GT Ref", src: s.assets.gt, desc: "外部人工标注真值边界参照（非网络层）" },
       ];
     }
 
-    function renderCellInspector() {
+    function renderCellInspector(hIdx, bIdx, isPreview) {
       const s = curated[sIdx];
-      const src = s.assets.siu5_heads_4x3[selH][selB];
-      const mw = s.siu5_mean_branch_weights_4x3[selH][selB];
-      const rowSum = s.siu5_mean_branch_weights_4x3[selH].reduce((a, b) => a + b, 0);
+      const src = s.assets.siu5_heads_4x3[hIdx][bIdx];
+      const mw = s.siu5_mean_branch_weights_4x3[hIdx][bIdx];
+      const rowSum = s.siu5_mean_branch_weights_4x3[hIdx].reduce((a, b) => a + b, 0);
+      const stateTag = isPreview ? "Preview" : "Locked (click any cell to lock)";
 
       cellInsp.innerHTML =
-        `<h4 class="mini-title">Selected: siu_5 · Head m=${selH + 1} × Mixed Branch b=${selB + 1}</h4>` +
+        `<div class="arch-ins-head"><h4 class="mini-title">siu_5 · Head m=${hIdx + 1} × Mixed Branch b=${bIdx + 1}</h4><span class="mono-muted">${stateTag}</span></div>` +
         `<div class="inspector-preview"><img src="${escHtml(src)}" alt="MHSIU attention" /></div>` +
         `<p class="mini-desc">` +
-        `Spatial mean weight <strong>W = ${mw.toFixed(4)}</strong> (Head ${selH + 1} sum across 3 branches = <code>${rowSum.toFixed(4)}</code>)<br>` +
-        `Sample 4-head mean L1 diversity = <strong>${s.siu5_head_diversity_l1.toFixed(4)}</strong>` +
+        `Spatial mean weight <strong>W = ${mw.toFixed(4)}</strong> (Head ${hIdx + 1} 3-branch sum = <code>${rowSum.toFixed(4)}</code>)<br>` +
+        `Sample siu_5 4-head mean L1 diff = <strong>${s.siu5_head_diversity_l1.toFixed(4)}</strong>` +
         `</p>`;
     }
 
@@ -387,7 +393,7 @@
       for (let h = 0; h < 4; h++) {
         html += `<div class="mhsiu-row-lbl">Head ${h + 1}</div>`;
         for (let b = 0; b < 3; b++) {
-          const active = h === selH && b === selB ? " selected" : "";
+          const active = h === lockedH && b === lockedB ? " selected" : "";
           const wv = s.siu5_mean_branch_weights_4x3[h][b].toFixed(3);
           html +=
             `<div class="mhsiu-cell${active}" data-h="${h}" data-b="${b}" tabindex="0" role="button" aria-label="siu_5 Head ${h + 1} Branch ${b + 1} weight ${wv}">` +
@@ -397,23 +403,26 @@
       }
       matrixEl.innerHTML = html;
       matrixEl.querySelectorAll(".mhsiu-cell").forEach((cell) => {
-        const pick = () => {
-          selH = parseInt(cell.dataset.h, 10);
-          selB = parseInt(cell.dataset.b, 10);
+        const h = parseInt(cell.dataset.h, 10);
+        const b = parseInt(cell.dataset.b, 10);
+        const lockCell = () => {
+          lockedH = h;
+          lockedB = b;
           matrixEl.querySelectorAll(".mhsiu-cell").forEach((c) => c.classList.remove("selected"));
           cell.classList.add("selected");
-          renderCellInspector();
+          renderCellInspector(lockedH, lockedB, false);
         };
-        cell.addEventListener("click", pick);
-        cell.addEventListener("mouseenter", pick);
+        cell.addEventListener("click", lockCell);
+        cell.addEventListener("mouseenter", () => renderCellInspector(h, b, h !== lockedH || b !== lockedB));
         cell.addEventListener("keydown", (ev) => {
           if (ev.key === "Enter" || ev.key === " ") {
             ev.preventDefault();
-            pick();
+            lockCell();
           }
         });
       });
-      renderCellInspector();
+      matrixEl.onmouseleave = () => renderCellInspector(lockedH, lockedB, false);
+      renderCellInspector(lockedH, lockedB, false);
 
       const steps = getRgpuSteps(s);
       thumbStrip.innerHTML = steps
@@ -486,8 +495,8 @@
     if (stageDescEl) {
       const st = exp2.chameleon_76_stage_statistics;
       stageDescEl.innerHTML =
-        `从深层 <code>siu_5</code> 到浅层 <code>siu_2</code>，4 头 L1 差异单调提升 <strong>${data.kpis.mhsiu_head_div_growth_ratio.toFixed(2)}×</strong>` +
-        `（<code>${st.siu_5.mean_head_diversity_l1.toFixed(4)} → ${st.siu_2.mean_head_diversity_l1.toFixed(4)}</code>）。`;
+        `从深层 <code>siu_5 (12²)</code> 到浅层 <code>siu_2 (96²)</code>，4 头平均 L1 差值增至原来的 <strong>${data.kpis.mhsiu_head_div_growth_ratio.toFixed(2)}×</strong>` +
+        `（<code>${st.siu_5.mean_head_diversity_l1.toFixed(4)} → ${st.siu_2.mean_head_diversity_l1.toFixed(4)}</code>）；层深、网格与参数同步变化，此处作跨层描述统计。`;
     }
 
     window.ZoomCharts.renderMhsiuStageChart(stageSvg, exp2.chameleon_76_stage_statistics);
@@ -504,19 +513,22 @@
     const chipsEl = document.getElementById("video-meta-chips");
     const capEl = document.getElementById("video-caption");
     const speedBtns = document.querySelectorAll(".speed-btn");
+    const frogExitBtn = document.getElementById("btn-frog-exit");
 
     let currentRate = 1.0;
+    let activeVideo = null;
 
     const vidDescEl = document.getElementById("video-section-desc");
     if (vidDescEl) {
       vidDescEl.innerHTML =
-        `官方未公开 MoCA-Mask 微调的 <code>T=5</code> 视频权重，以下 ${videos.length} 条 H.264 网页流式视频` +
-        `（共 <strong>${totalFrames} 帧</strong>，标注帧均与归档核验为 ${vData.total_stage2_pixel_diffs} 像素差）` +
-        `由本地 <code>PvtV2B2_ZoomNeXt</code> 零样本单帧（<code>T=1</code>）逐帧推理合成，直观呈现自然伪装动物在连续帧中的稳定分割与边界聚焦效果。`;
+        `截至核查日，官方公开目录未提供 MoCA-Mask 微调的 <code>T=5</code> 视频权重。以下 ${videos.length} 条精选 CAD 序列` +
+        `（共 <strong>${totalFrames} 帧</strong>，含 94 帧人工标注 / 84 帧非空目标）由本地静态 <code>PvtV2B2_ZoomNeXt</code> 权重零样本单帧（<code>T=1</code>）逐帧推理合成，` +
+        `展示静态模型在动态场景下的逐帧迁移表现（编码前标注帧与本地归档预测逐像素一致；手机端建议全屏查看四联屏标注）。`;
     }
 
     function selectVideo(idx) {
       const v = videos[idx];
+      activeVideo = v;
       Array.from(tabsEl.children).forEach((c, i) => c.classList.toggle("active", i === idx));
 
       player.pause();
@@ -525,6 +537,10 @@
       player.defaultPlaybackRate = currentRate;
       player.load();
       player.playbackRate = currentRate;
+
+      if (frogExitBtn) {
+        frogExitBtn.classList.toggle("hidden", v.seq !== "frog");
+      }
 
       chipsEl.innerHTML = [
         `${v.width}×${v.height} ${v.codec}/${v.pix_fmt}`,
@@ -535,8 +551,27 @@
         .map((t) => `<span>${escHtml(t)}</span>`)
         .join("<span>·</span>");
 
+      const extraFrogNote = v.seq === "frog"
+        ? " 注：后 10 帧目标离画空掩码仍保留少量假前景残留（平均 4.63%，最高 8.48%）。"
+        : "";
       capEl.textContent =
-        `${v.title_zh} — ${v.note_zh}。四联屏布局：左上原帧 · 右上概率叠加 · 左下聚光轮廓 · 右下由输出计算的未校准 UAL 极化图与标注帧青色 GT 轮廓。`;
+        `${v.title_zh} — ${v.note_zh}。四联屏：左上原帧 · 右上概率叠加 · 左下聚光轮廓 · 右下未校准 UAL 极化图与标注帧青色 GT 轮廓。${extraFrogNote}`;
+    }
+
+    if (frogExitBtn) {
+      frogExitBtn.addEventListener("click", () => {
+        if (!activeVideo || activeVideo.seq !== "frog") return;
+        const targetSec = 20 / activeVideo.fps;
+        const seekNow = () => {
+          player.currentTime = targetSec;
+          player.play().catch(() => {});
+        };
+        if (player.readyState >= 1) {
+          seekNow();
+        } else {
+          player.addEventListener("loadedmetadata", seekNow, { once: true });
+        }
+      });
     }
 
     videos.forEach((v, i) => {
@@ -598,10 +633,10 @@
           });
         });
       });
-      const diffText = diffs.length ? `（仅 ${diffs.join("、")}）` : "（全部零偏差）";
+      const diffText = diffs.length ? `（仅 ${diffs.join("、")}）` : "（全部一致）";
       benchDescEl.innerHTML =
-        `全部数值动态读取自单源归档 <code>site_data.json</code>：` +
-        `${data.kpis.official_cells_total} 项官方对照指标中 <strong>${data.kpis.official_cells_exact_match} 项 0.000 零偏差对齐</strong>${diffText}。`;
+        `基于官方公开 <strong>7 套静态权重中的 3 套</strong>完成四大基准全测试集推理（单源 <code>site_data.json</code> 驱动）：` +
+        `论文 Table I 两行 40 项指标中 <strong>39 项三位小数一致</strong>${diffText}，官方 README 另 12 项均一致。`;
     }
 
     function renderIcodTables() {
@@ -640,7 +675,7 @@
           `<h4 class="mini-title mt-16">${escHtml(ds.label)} (${ds.num_images.toLocaleString()} records)</h4>` +
           `<div class="table-scroll"><table class="data-table"><thead><tr>` +
           `<th>Backbone</th><th>Sₘ↑ (Local/Ref)</th><th>wFᵦ↑ (Local/Ref)</th><th>MAE↓ (Local/Ref)</th>` +
-          `<th>avgFᵦ↑</th><th>maxEₘ↑ / avgEₘ</th><th>mIoU / mDice</th>` +
+          `<th>avgFᵦ↑</th><th>maxEₘ↑ / avgEₘ</th><th>avgIoU / avgDice (256-thr)</th>` +
           `</tr></thead><tbody>${rows}</tbody></table></div>`
         );
       });
@@ -648,7 +683,7 @@
       const inv = data.icod.inventory;
       return (
         blocks.join("") +
-        `<p class="sub-note mt-12">Inventory note: ${inv.evaluation_records.toLocaleString()} records across 4 benchmarks (${inv.duplicate_images.length} overlapping images between CHAMELEON and CAMO-TE, ${inv.unique_images.toLocaleString()} unique images; ${inv.native_size_mismatches.length} CHAMELEON native image/mask size mismatches resized to GT per official protocol).</p>`
+        `<p class="sub-note mt-12">评测口径：4 基准共 ${inv.evaluation_records.toLocaleString()} 条记录（CHAMELEON 与 CAMO-TE 存在 ${inv.duplicate_images.length} 张重复图，唯一源图 ${inv.unique_images.toLocaleString()} 张；${inv.native_size_mismatches.length} 张 CHAMELEON 原图/GT 尺寸微差按官方协议对齐 GT）。官方推理经 <code>bs=4</code> 批级 min-max 并由 <code>py_sod_metrics</code> 逐图归一化；Fᵦ 按 β²=0.3 计算，表内按业内约定对齐 avgFᵦ 与 maxEₘ，右列为 256 阈值均值 avgIoU / avgDice。</p>`
       );
     }
 
@@ -657,8 +692,8 @@
         .flatMap((m) => {
           const c = data.cad.models[m.model_name];
           return [
-            { lbl: `${m.model_name} (Zero-Shot T=1)`, scope: "181 non-empty (9-seq avg)", v: c.nonempty_181_3dp },
-            { lbl: `${m.model_name} (Zero-Shot T=1)`, scope: "191 all frames (incl. frog empty)", v: c.all_191_3dp },
+            { lbl: `${m.model_name} (Zero-Shot T=1)`, scope: "181 non-empty masks (9-seq equal avg)", v: c.nonempty_181_3dp },
+            { lbl: `${m.model_name} (Zero-Shot T=1)`, scope: "191 all annotated masks (incl. 10 frog empty)", v: c.all_191_3dp },
           ];
         })
         .map(
@@ -681,9 +716,9 @@
         .join("");
 
       return (
-        `<p class="sub-note">所有 3dp 指标由未舍入序列均值单次舍入得到。因官方未公开 MoCA-Mask 微调的 T=5 视频权重，本地采用静态 ICOD 权重零样本逐帧迁移（协议与 Table II 不同）。</p>` +
+        `<p class="sub-note">CAD 原视频共 836 帧，含 191 张人工标注掩码（181 非空 + frog 尾段 10 张空掩码）；下表按 9 序列等权宏平均单次舍入。截至核查日，官方公开目录未提供 MoCA-Mask 微调的 T=5 视频权重，本地零样本静态 T=1 与 Table II 微调协议不同，仅作参考锚点。</p>` +
         `<div class="table-scroll mt-12"><table class="data-table"><thead><tr>` +
-        `<th>Model &amp; Protocol</th><th>Mask Scope</th><th>Sₘ↑</th><th>wFᵦ↑</th><th>MAE↓</th><th>avgFᵦ↑</th><th>maxEₘ / avgEₘ</th><th>mDice</th><th>mIoU</th>` +
+        `<th>Model &amp; Protocol</th><th>Annotated Mask Scope</th><th>Sₘ↑</th><th>wFᵦ↑</th><th>MAE↓</th><th>avgFᵦ↑</th><th>maxEₘ / avgEₘ</th><th>avgDice (Ref: mDice)</th><th>avgIoU (Ref: mIoU)</th>` +
         `</tr></thead><tbody>${localRows}${refRows}</tbody></table></div>`
       );
     }
@@ -710,7 +745,7 @@
         .join("");
 
       return (
-        `<p class="sub-note">PyTorch <code>FlopCounterMode</code> (192/384/576, bs=1) calibrated via <code>RN50_ZoomNeXt</code>: <strong>${cal.gflops_flop_counter.toFixed(3)} GFLOPs</strong> vs Paper Table III No.4 <code>${cal.paper_gflops} GFLOPs</code> (rel err <strong>${cal.relative_error_pct.toFixed(2)}%</strong>). Timing runs in 6 isolated subprocesses (25 warmup + 60 CUDA-synced iters).</p>` +
+        `<p class="sub-note">算力：PyTorch <code>FlopCounterMode</code>（192/384/576, bs=1），以 <code>RN50_ZoomNeXt</code> 对比论文 Table III No.4（<strong>${cal.gflops_flop_counter.toFixed(3)}</strong> vs <code>${cal.paper_gflops} GFLOPs</code>，差 <strong>${cal.relative_error_pct.toFixed(2)}%</strong>；该单点标定主要检验卷积算子，未覆盖 PVTv2 注意力算子）。测速：6 组隔离子进程 GPU 驻留张量纯前向（25 次预热 + 60 次 CUDA 同步，不含读图/传输/后处理）；VRAM 为进程内 PyTorch 分配/保留峰值，不等同整卡占用。</p>` +
         `<div class="table-scroll mt-12"><table class="data-table"><thead><tr>` +
         `<th>Backbone</th><th>Params (Local/Ref)</th><th>GFLOPs (≈GMACs)</th><th>FP32 Med/IQR (ms)</th>` +
         `<th>FP32 FPS</th><th>FP32 VRAM alloc/res</th><th>FP16 Med/IQR (ms)</th><th>FP16 VRAM alloc/res</th>` +
@@ -719,16 +754,54 @@
     }
 
     function renderScopeMatrix() {
+      const overrides = {
+        "Table I": {
+          ext: "7 套公开静态权重选跑 3 套",
+          cov: "384×384 复核 EffB4 与 PVTv2-B2（39/40 三位一致），EffB1 对齐官方 README（12/12）；其余 4 套公开权重（RN50、PVTv2-B3/B4/B5）、352×352 变体及其他方法未复跑。",
+        },
+        "Table II": {
+          ext: "CAD 静态零样本 T=1 评测与视频",
+          cov: "本地测 CAD 零样本 T=1（181 非空 / 191 全标注双口径）并合成 3 条逐帧演示视频；未测 MoCA-Mask-TE，亦未复跑 MoCA 微调的 T=1 / T=5 视频模型。",
+        },
+        "Table V": {
+          ext: "固定权重推理期多尺度干预",
+          cov: "原文为 150-epoch 重训多结构消融，未复跑；本页 Multi-Scale 板块在固定官方权重上独立补充 6 组受控推理干预。",
+        },
+        "Fig. 6": {
+          ext: "本地三骨干 65 点曲线",
+          cov: "导出本地 3 骨干在 4 基准上的 PR / Fᵦ / Eₘ 曲线（仅 EffB4 骨干与原论文 Fig. 6 直接重合，其余论文方法与骨干未复跑）。",
+        },
+        "Fig. 7": {
+          ext: "Demo 分屏多骨干对比",
+          cov: "以首屏交互分屏与多图层对比本地 3 骨干静态预测；原图样例集合、外部对比方法与 T=5 视频面板未复现。",
+        },
+        "Fig. 9": {
+          ext: "Mechanism 4×3 Hook 探针",
+          cov: "原文图未逐例复现；本页 Mechanism 板块通过 Forward Hook 导出 PVTv2-B2 siu_5 的 4-Head × 3 混合分支权重并补充 CHAMELEON 76 图跨层统计。",
+        },
+        "Fig. 10": {
+          ext: "RGPU 演化时间轴与 UAL 图",
+          cov: "未做 w/o UAL 对照与五层完整对比；本页展示融合前三尺度、RGPU 5→2 通道 RMS 能量与后处理 UAL 极化图。",
+        },
+      };
       const rows = data.scope_matrix
         .map((r) => {
+          const ov = overrides[r.paper_item] || {};
+          const ext = ov.ext || "—";
+          const cov = ov.cov || r.coverage;
           const cls = r.status.includes("未") ? "status-none" : (r.status.includes("部分") || r.status.includes("补充") ? "status-partial" : "status-done");
-          return `<tr><td><strong>${escHtml(r.paper_item)}</strong></td><td>${escHtml(r.topic)}</td><td><span class="status-pill ${cls}">${escHtml(r.status)}</span></td><td class="table-wrap-cell">${escHtml(r.coverage)}</td></tr>`;
+          return (
+            `<tr><td><strong>${escHtml(r.paper_item)}</strong></td><td>${escHtml(r.topic)}</td>` +
+            `<td><span class="status-pill ${cls}">${escHtml(r.status)}</span></td>` +
+            `<td>${escHtml(ext)}</td>` +
+            `<td class="table-wrap-cell">${escHtml(cov)}</td></tr>`
+          );
         })
         .join("");
       return (
-        `<p class="sub-note">原论文全部 15 项实验资产（Table I–VIII、Fig. 6–12）的覆盖与未复现边界（注：Fig. 9 MHSIU 注意力、Fig. 10 RGPU 演化及多尺度推理干预已在上方补充分析模块中独立扩展）。</p>` +
+        `<p class="sub-note">原论文全部 15 项实验资产（Table I–VIII、Fig. 6–12）的覆盖状态、本页独立扩展与未复现边界。</p>` +
         `<div class="table-scroll mt-12"><table class="data-table"><thead><tr>` +
-        `<th>Paper Item</th><th>Experiment</th><th>Status</th><th>Coverage &amp; Boundary</th>` +
+        `<th>Paper Item</th><th>Topic</th><th>Paper Repro</th><th>Page Extension</th><th>Scope &amp; Boundary</th>` +
         `</tr></thead><tbody>${rows}</tbody></table></div>`
       );
     }

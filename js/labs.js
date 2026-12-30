@@ -202,18 +202,40 @@
       if (reqId !== sampleReqId) return;
 
       if (!pixelAccessOk) {
+        const isFileProto = window.location.protocol === "file:";
         showNotice(
-          "本地 file:// 离线模式禁止 Canvas 像素读取，已自动降级为静态图层滑块（完整聚光合成请运行 python scripts/serve_preview.py 或访问 GitHub Pages）。"
+          isFileProto
+            ? "当前为本地 file:// 离线模式，浏览器禁止 Canvas 像素读回，Spotlight 已自动降级为 PVTv2-B2 灰度概率图（运行 python scripts/serve_preview.py 或访问 GitHub Pages 可启用聚光合成）。"
+            : "当前环境 Canvas 像素读回受限，Spotlight 已自动降级为 PVTv2-B2 灰度概率图。"
         );
       }
 
+      updateMetaBar();
+    }
+
+    function getLayerNote(layer) {
+      const notes = {
+        spotlight: "右侧：PVTv2-B2 预测高亮轮廓（前端由概率图合成）",
+        pvtv2b2: "右侧：PVTv2-B2 预测概率图（白=前景，黑=背景）",
+        effb4: "右侧：EffB4 预测概率图",
+        effb1: "右侧：EffB1 预测概率图",
+        ual: "右侧：未校准输出极化图 1−|2p−1|²（亮=高模糊）",
+        error: '右侧：τ=0.50 误差（<span class="swatch sw-tp"></span>TP <span class="swatch sw-fp"></span>FP <span class="swatch sw-fn"></span>FN <span class="swatch sw-tn"></span>TN）',
+        gt: "右侧：人工标注真值掩码（GT）",
+      };
+      return notes[layer] || "";
+    }
+
+    function updateMetaBar() {
+      if (!currentCache) return;
+      const sample = currentCache.sample;
       const m = sample.metrics_by_model;
       metaBar.innerHTML =
         `<div class="caption-meta">` +
-        `<div><strong>[${escHtml(sample.dataset_display)}]</strong> <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)}</div>` +
+        `<div><strong>[${escHtml(sample.dataset_display)}]</strong> <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)} · <span class="layer-note">${getLayerNote(activeLayer)}</span></div>` +
         `<div class="meta-inline">` +
         `${sample.width}×${sample.height} · FG ${(sample.fg_ratio * 100).toFixed(2)}% · ` +
-        `IoU@0.5: EffB1 ${m.EffB1_ZoomNeXt.iou_05.toFixed(3)} / EffB4 ${m.EffB4_ZoomNeXt.iou_05.toFixed(3)} / PVTv2-B2 ${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}` +
+        `IoU@0.5 (uint8≥128): EffB1 ${m.EffB1_ZoomNeXt.iou_05.toFixed(3)} / EffB4 ${m.EffB4_ZoomNeXt.iou_05.toFixed(3)} / PVTv2-B2 ${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}` +
         `</div></div>`;
     }
 
@@ -232,6 +254,7 @@
           activeLayer = btn.dataset.layer;
           layerTabs.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
           renderRightLayer();
+          updateMetaBar();
           if (splitPct < 5 || splitPct > 95) setSplit(50);
         });
       });
@@ -250,8 +273,15 @@
       setSplit(100 - leftPct);
     }
 
-    stageEl.addEventListener("pointerdown", (ev) => {
+    dividerEl.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0 && ev.pointerType === "mouse") return;
+      dragging = true;
+      dividerEl.setPointerCapture(ev.pointerId);
+      updateFromClientX(ev.clientX);
+      ev.stopPropagation();
+    });
+    stageEl.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType !== "mouse" || ev.button !== 0) return;
       dragging = true;
       stageEl.setPointerCapture(ev.pointerId);
       updateFromClientX(ev.clientX);
@@ -260,6 +290,9 @@
       if (dragging) updateFromClientX(ev.clientX);
     });
     window.addEventListener("pointerup", () => {
+      dragging = false;
+    });
+    window.addEventListener("pointercancel", () => {
       dragging = false;
     });
 
@@ -331,9 +364,11 @@
     const inputLbl = document.getElementById("svg-input-frames-lbl");
     const inputSub = document.getElementById("svg-input-sub-lbl");
     const encoderChip = document.getElementById("svg-encoder-chip");
+    const encoderSub = document.getElementById("svg-encoder-sub");
     const mhsiuDivNote = document.getElementById("svg-mhsiu-div-note");
     const ualStatNote = document.getElementById("svg-ual-stat-note");
     const predLbl = document.getElementById("ov-pred-lbl");
+    const predDemoNote = document.getElementById("ov-pred-demo-note");
     const stackIds = ["ov-stack-15", "ov-stack-10", "ov-stack-05", "ov-stack-pred"];
     const inspector = document.getElementById("arch-inspector");
     const nodes = document.querySelectorAll("#method-panel-overview .arch-node");
@@ -368,7 +403,7 @@
     const codCount = siteData.icod.results.PvtV2B2_ZoomNeXt.cod10k_te.num_images;
     const chamMeanUal = siteData.icod.results.PvtV2B2_ZoomNeXt.chameleon.ual_stats.mean;
 
-    if (mhsiuDivNote) mhsiuDivNote.textContent = `Head Div. ${divGrowth.toFixed(2)}× (siu_5→2)`;
+    if (mhsiuDivNote) mhsiuDivNote.textContent = `L1 Ratio ${divGrowth.toFixed(2)}× (siu_5→2)`;
     if (ualStatNote) ualStatNote.textContent = `COD10K Mean UAL ${codMeanUal.toFixed(4)}`;
     const fig3Ratio = document.getElementById("fig3-div-ratio");
     const fig3Detail = document.getElementById("fig3-div-detail");
@@ -378,32 +413,32 @@
     const NODE_DOCS = {
       triplet: {
         title: "1. Shared Triplet Pyramid (0.5× / 1.0× / 1.5×)",
-        body: "将主尺度 384×384 同步缩放为 192×192（Zoom-Out 把握全局语义）与 576×576（Zoom-In 放大局部纹理）三路并行输入，分别兼顾大视野上下文与细微伪装边界。",
-        meta: `Sensitivity (fixed weights): COD10K small (<2%) drops −${codDropPp.toFixed(2)} pp (rel −${codDropRel.toFixed(2)}%) w/o 1.5×; CAMO large (>15%) drops −${camoDropPp.toFixed(2)} pp (rel −${camoDropRel.toFixed(2)}%) under 1.5×3.`,
+        body: "将主尺度 384×384 同步缩放为 192×192（Zoom-Out 全局上下文）与 576×576（Zoom-In 局部纹理）三路并行输入，兼顾全局语境与细微边缘。",
+        meta: `Fixed-weight sensitivity: COD10K small (<2%, N=390) drops −${codDropPp.toFixed(2)} pp (rel −${codDropRel.toFixed(2)}%) w/o 1.5×; CAMO large (>15%, N=125) drops −${camoDropPp.toFixed(2)} pp under 1.5×3 (main grid also shifts 384→576).`,
         jumpView: null,
       },
       encoder: {
-        title: "2. Shared Triplet Feature Encoder",
-        body: "三路尺度共享同一骨干参数提取 4 级金字塔特征（公开 ICOD 权重含 PVTv2-B2 / EffB4 / EffB1，论文 VCOD 视频配置采用 videoPvtV2B5），经 SimpleASPP 与 3×3 卷积统一压缩至 64 通道。",
-        meta: `RTX 4060 FP32: PVTv2-B2 (${pvtEff.params_decimal_m.toFixed(3)}M, ${pvtEff.gflops_flop_counter.toFixed(2)} GFLOPs) = ${pvtEff.fp32.latency_median_ms.toFixed(2)} ms (${pvtEff.fp32.fps_median.toFixed(1)} FPS) vs EffB1 ${effB1Eff.fp32.latency_median_ms.toFixed(2)} ms.`,
+        title: "2. Shared Triplet Feature Encoder (zoomnext.py)",
+        body: "三路缩放图共享骨干权重并压缩至 64 通道：PVTv2 系列构建 4 级特征金字塔（c2–c5，本图示例），EfficientNet（EffB1/EffB4）源码构建 5 级金字塔（c1–c5）；论文 VCOD 视频配置采用 videoPvtV2B5。",
+        meta: `RTX 4060 GPU-resident pure forward (FP32, excl. I/O): PVTv2-B2 (${pvtEff.params_decimal_m.toFixed(3)}M, ${pvtEff.gflops_flop_counter.toFixed(2)} GFLOPs) = ${pvtEff.fp32.latency_median_ms.toFixed(2)} ms vs EffB1 ${effB1Eff.fp32.latency_median_ms.toFixed(2)} ms (backbone & 4/5-level depth co-vary).`,
         jumpView: null,
       },
       mhsiu: {
-        title: "3. Scale Merging Subnetwork · 4× MHSIU (Fig. 3)",
-        body: "在 4 个金字塔层级上对 1.5× 分支做 Max+Avg 混合下采样、对 0.5× 分支双线性上采样对齐后，经 4 个独立注意力头通过 Softmax 逐像素融合三尺度交互线索。",
-        meta: `CHAMELEON (N=76): Softmax sum error < 1e-5 across all 4 stages; 4-head L1 diversity rises from siu_5 (${siu5Div.toFixed(4)}) to siu_2 (${siu2Div.toFixed(4)}), a ${divGrowth.toFixed(2)}× growth.`,
+        title: "3. Scale Merging Subnetwork · MHSIU (Fig. 3 · layers.py:139–182)",
+        body: "对齐三尺度并拼接为 lms 后分两条并行路径：上路经 conv_lms 与 4 组共享参数的 trans 生成 3 分支 Softmax 权重，下路经 initial_merge (1×1 CBR) 生成 3 路混合特征分支，按组加权求和后重排输出 64 通道（末端无额外卷积）。",
+        meta: `CHAMELEON (N=76): deepest siu_5 Softmax sum error < 1e-5 verified; 4-head mean L1 diff rises from siu_5 (${siu5Div.toFixed(4)}) to siu_2 (${siu2Div.toFixed(4)}), ratio ${divGrowth.toFixed(2)}× (descriptive across depth & grid size).`,
         jumpView: { view: "mhsiu", label: "展开 MHSIU (Fig. 3) 内部结构 →" },
       },
       rgpu: {
-        title: "4. Hierarchical Difference Propagation Decoder · 4× RGPU (Fig. 4)",
-        body: "自底向上（12² → 96²）逐级融合深层语义与浅层细节；每个 RGPU 内通过 G=6 组级联卷积与通道门控 ω 丰富特征粒度，并按帧数条件激活 DifferenceAwareOps 时序差分旁路。",
-        meta: "ICOD (num_frames=1) executes zero-residual identity bypass; VCOD (num_frames=5) activates cyclic shift diff X = shift(f̄) − f̄ + intra-frame self-attention + T×3×3 temporal diffusion.",
+        title: "4. Hierarchical Decoder · RGPU & Routing (Fig. 4 · layers.py:42–136)",
+        body: "沿深层到浅层（12² → 96²）逐级融合语义与细节；每个 RGPU 以 G=6 组级联卷积和通道门控 ω 精炼特征，并按构造参数 num_frames 条件路由至 DifferenceAwareOps 时序旁路。",
+        meta: "T=1 returns x identically in forward (temporal ops skipped; parameters still instantiated at init); T=5 source uses torch.roll(+1) + time LayerNorm as Q, linear K/V channel attention, and T×3×3 Conv2d stack.",
         jumpView: { view: "rgpu", label: "展开 RGPU & 条件路由 (Fig. 4) →" },
       },
       ual: {
-        title: "5. COD Prediction Head & Uncertainty-Aware Loss (Eq. 2)",
-        body: "经 Sigmoid 输出前景概率图 P ∈ [0, 1]；训练期以辅助项 L_UAL = 1 − |2p − 1|²（配余弦权重 λ(t)）强惩罚 p ≈ 0.5 处的模糊像素，促使前景与背景高度两极分化。",
-        meta: `Local eval: Mean UAL = ${codMeanUal.toFixed(4)} on COD10K-TE (${codCount.toLocaleString()} imgs) & ${chamMeanUal.toFixed(4)} on CHAMELEON, yielding near-horizontal Fβ / Em threshold curves.`,
+        title: "5. COD Head & Uncertainty-Aware Loss (Eq. 2 · zoomnext.py:20–58)",
+        body: "经 Sigmoid 输出前景概率 P ∈ [0, 1]；训练期辅以余弦加权 L_UAL = 1 − |2p − 1|²（p=0.5 处惩罚最大、斜率为 0，由 BCE 主梯度打破对称后推向两极）。",
+        meta: `Saved-PNG eval (uncalibrated, no w/o-UAL baseline): COD10K-TE (${codCount.toLocaleString()} imgs) Mean UAL = ${codMeanUal.toFixed(4)}, CHAMELEON = ${chamMeanUal.toFixed(4)}; paired with flat threshold curves.`,
         jumpView: { view: "ual", label: "进入 UAL 交互曲线 (Eq. 2) →" },
       },
     };
@@ -458,7 +493,12 @@
         if (inputLbl) inputLbl.textContent = "VCOD · T = 5 Video Clip";
         if (inputSub) inputSub.textContent = "5 consecutive frames {Iₜ}";
         if (encoderChip) encoderChip.textContent = "videoPvtV2B5 (Paper)";
+        if (encoderSub) encoderSub.textContent = "4-level video config";
         if (predLbl) predLbl.textContent = "Clip Masks {Pₜ} ∈ [0, 1]";
+        if (predDemoNote) {
+          predDemoNote.textContent = "Structure demo · static T=1 img";
+          predDemoNote.setAttribute("fill", "#0066cc");
+        }
         if (tempTitle) tempTitle.textContent = "Temporal Bypass (T=5 Active)";
         if (tempFormula) tempFormula.textContent = "Shift Diff → Self-Attn → T×3×3 Conv";
         if (tempIn) tempIn.setAttribute("marker-end", "url(#m-arrow-blue)");
@@ -466,10 +506,15 @@
       } else {
         if (inputLbl) inputLbl.textContent = "ICOD · T = 1 Image";
         if (inputSub) inputSub.textContent = "Single camouflaged frame";
-        if (encoderChip) encoderChip.textContent = "PVTv2-B2 / EffB4 / B1";
+        if (encoderChip) encoderChip.textContent = "PVTv2-B2 (c2–c5)";
+        if (encoderSub) encoderSub.textContent = "EffB1/B4: 5-level c1–c5";
         if (predLbl) predLbl.textContent = "Prediction P ∈ [0, 1]";
+        if (predDemoNote) {
+          predDemoNote.textContent = "Sample: animal-71 (T=1)";
+          predDemoNote.setAttribute("fill", "#525866");
+        }
         if (tempTitle) tempTitle.textContent = "Temporal Bypass (T=1 Idle)";
-        if (tempFormula) tempFormula.textContent = "Identity pass-through (zero residual)";
+        if (tempFormula) tempFormula.textContent = "Forward identity pass-through";
         if (tempIn) tempIn.setAttribute("marker-end", "url(#m-arrow-muted)");
         if (tempOut) tempOut.setAttribute("marker-end", "url(#m-arrow-muted)");
       }
@@ -510,7 +555,7 @@
 
       if (summaryEl) {
         summaryEl.textContent =
-          `本地复现统计：PVTv2-B2 在 COD10K-TE (${codCount.toLocaleString()} 张) 上平均 UAL 仅 ${codMeanUal.toFixed(4)}，绝大部分像素集中于 p→0 或 p→1，仅物体边缘保留极细过渡带。`;
+          `本地后处理 PNG 统计（未校准，无去 UAL 重训对照）：PVTv2-B2 在 COD10K-TE (${codCount.toLocaleString()} 张) 上平均 UAL 为 ${codMeanUal.toFixed(4)}，输出高度集中于 0/1 两端。`;
       }
 
       function renderUal(pInt) {
@@ -583,7 +628,7 @@
           `<line x1="${W - 156}" y1="${pad.top + 14}" x2="${W - 138}" y2="${pad.top + 14}" stroke="#c2410c" stroke-width="2.6" />` +
           `<text x="${W - 133}" y="${pad.top + 18}" fill="#c2410c" font-size="9.8" font-weight="650">L_UAL = 1−|2p−1|²</text>` +
           `<line x1="${W - 156}" y1="${pad.top + 32}" x2="${W - 138}" y2="${pad.top + 32}" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" />` +
-          `<text x="${W - 133}" y="${pad.top + 36}" fill="#475569" font-size="9.8" font-weight="600">L_BCE (GT = 1)</text>` +
+          `<text x="${W - 133}" y="${pad.top + 36}" fill="#475569" font-size="9.8" font-weight="600">L_BCE (GT=1, ≤1.5)</text>` +
           `</svg>`;
       }
 

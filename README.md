@@ -1,6 +1,6 @@
 # ZoomNeXt Project Page
 
-本站介绍 ZoomNeXt 论文，并展示阶段 2 的官方权重推理复现和阶段 3 的推理干预、机制可视化与 CAD 逐帧演示。
+本站为 ZoomNeXt（IEEE TPAMI 2024）的独立课程复现项目主页，展示官方公开 7 套静态权重中的 3 套（`EffB1`、`EffB4`、`PVTv2-B2`）在四大 ICOD 基准上的本地推理复核、4 视图交互式方法架构（Fig. 2–4 & Eq. 2）、固定权重多尺度推理干预、MHSIU/RGPU 内部探针以及 3 条精选 CAD 零样本逐帧对比视频。
 
 ## 本地预览
 
@@ -10,7 +10,7 @@
 python scripts/serve_preview.py --port 8080
 ```
 
-预览服务器只使用 Python 3.10+ 标准库。通过 HTTP 预览可完整启用视频拖动、眼力像素判分与实时 Canvas 阈值计算（直接双击 `index.html` 以 `file://` 打开时，站点自动读取 `data/site_data.js` 并将依赖像素读回的 Canvas 实验安全降级为静态图层对比）。`--port 0` 会自动选用空闲端口。用 `Ctrl+C` 关闭服务器。
+预览服务器只使用 Python 3.10+ 标准库。通过 HTTP 预览可完整启用视频字节范围拖动与前端 Canvas `Spotlight` 聚光合成（直接双击 `index.html` 以 `file://` 打开时，站点自动读取 `data/site_data.js` 并将依赖像素读回的 `Spotlight` 图层安全降级为 `PVTv2-B2` 灰度概率图对比）。`--port 0` 会自动选用空闲端口。用 `Ctrl+C` 关闭服务器。
 
 > 注：`data/site_data.json` 中视频元数据字段 `size_mb` 为二进制 MiB 口径（`size_bytes / 1024²`，前端界面统一标注为 `MiB`）。
 

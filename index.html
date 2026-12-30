@@ -44,7 +44,7 @@
         <div class="hero-authors" id="paper-authors"></div>
         <p class="hero-affiliations" id="paper-affiliations"></p>
         <p class="hero-meta-line">
-          Local Reproduction &amp; Supplementary Analysis
+          Independent Course Reproduction &amp; Analysis
         </p>
 
         <div class="hero-actions" id="paper-links">
@@ -55,7 +55,7 @@
       <!-- 2. IMMEDIATE FRAMELESS INTERACTIVE TEASER (AVSR-Diff / LoopViM Style) -->
       <div class="container media-wide teaser-block" id="spot-lab">
         <p class="teaser-hint">
-          左右拖动分隔线或点击画布任意位置对比原图与多骨干/热力图层 · 开启 2.5× 放大镜查看边缘细节
+          左右拖动分隔线对比原图与右侧图层（默认 <code>PVTv2-B2</code> 预测高亮） · 开启 2.5× 放大镜查看边缘细节
         </p>
 
         <div class="slider-viewport-wrap">
@@ -111,11 +111,11 @@
         <h2 class="section-heading centered">Abstract</h2>
         <div class="heading-rule"></div>
         <p class="abstract-text">
-          伪装目标在色彩、纹理与边界形态上与周围环境高度融为一体，单一感受野难以同时兼顾细微边缘细节与全局语义上下文。
-          <strong>ZoomNeXt</strong> 模拟人类“拉近审视纹理、拉远把握全局”的观察策略，构建共享三尺度输入金字塔（<code>0.5× / 1.0× / 1.5×</code>），通过<strong>多头尺度集成单元（MHSIU）</strong>自适应融合多尺度表征，由<strong>丰富粒度感知单元（RGPU）</strong>配合构造期按帧数 <code>num_frames</code> 实例化的时序差分旁路，在同一网络框架内统一静态图像（ICOD）与视频序列（VCOD）伪装检测，并借助<strong>不确定性感知损失（UAL）</strong>推动预测概率向两极分化。
+          伪装目标与背景往往共享相似的色彩和纹理，单一尺度视野很难同时看清细微边缘与把握全局语义。
+          <strong>ZoomNeXt</strong> 通过共享三尺度输入金字塔（<code>0.5× / 1.0× / 1.5×</code>）并行提取多尺度线索，并结合条件激活的时序差分分支，在同一网络结构内统一静态图像（ICOD）与视频序列（VCOD）伪装目标检测。
         </p>
         <p class="abstract-text">
-          本页面基于官方未修改源码在单卡 RTX 4060 上完成全部公开静态权重的推理复现、三组推理期补充实验与多骨干定性定量分析，所有指标均由单源归档 <code>site_data.json</code> 动态驱动，并透明披露未复现边界。
+          本页为独立课程复现项目：基于官方未修改源码，在单卡 RTX 4060 上选取官方公开的 <strong>7 套静态权重中的 3 套</strong>（<code>EffB1 / EffB4 / PVTv2-B2</code>）完成四大 ICOD 基准全测试集推理，并补充固定权重推理干预、内部注意力探针与 CAD 零样本逐帧演示，所有数据均由单源归档 <code>site_data.json</code> 驱动。
         </p>
 
         <!-- Quiet Typographic Fact Strip (no flashy KPI boxes) -->
@@ -128,7 +128,7 @@
       <div class="container prose-narrow head-block">
         <h2 class="section-heading"><em>Method</em>: Unified Collaborative Pyramid</h2>
         <p class="section-lead">
-          ZoomNeXt 模拟人类识别伪装时“拉远把握全局、拉近审视细节”的观察机制，通过<strong>共享三尺度输入金字塔</strong>、<strong>多头尺度集成单元（MHSIU）</strong>与<strong>丰富粒度感知单元（RGPU）</strong>协同聚合跨尺度线索，并借助条件激活的<strong>时序差分旁路</strong>与<strong>不确定性感知损失（UAL）</strong>在同一框架内统一图像（ICOD）与视频（VCOD）检测。
+          以下 4 个交互视图对应原论文 Fig. 2–4 与 Eq. (2)，默认以 4 级金字塔 <code>PVTv2-B2</code> 为例（<code>EffB1 / EffB4</code> 源码为 5 级 <code>c1–c5</code>）；点击模块或切换 <code>T = 1 / T = 5</code> 可查看结构数据流与源码实现差异。
         </p>
       </div>
 
@@ -251,10 +251,10 @@
                 <text x="303" y="311" text-anchor="middle" class="svg-chip-text bold">0.5× Stream</text>
                 <text x="303" y="326" text-anchor="middle" class="svg-mini-note">f₂⁰·⁵ ~ f₅⁰·⁵ (Global)</text>
 
-                <text x="297" y="364" text-anchor="middle" class="svg-mini-note">SimpleASPP + 3×3 Compress</text>
+                <text x="297" y="364" text-anchor="middle" class="svg-mini-note">SimpleASPP (c5) + 3×3 Compress</text>
                 <rect x="228" y="376" width="138" height="40" rx="6" fill="#ffffff" stroke="#e4d8c6" />
-                <text x="297" y="394" text-anchor="middle" class="svg-chip-text bold" id="svg-encoder-chip">PVTv2-B2 / EffB4 / B1</text>
-                <text x="297" y="409" text-anchor="middle" class="svg-mini-note">4-level 64ch feature pyramid</text>
+                <text x="297" y="394" text-anchor="middle" class="svg-chip-text bold" id="svg-encoder-chip">PVTv2-B2 (c2–c5)</text>
+                <text x="297" y="409" text-anchor="middle" class="svg-mini-note" id="svg-encoder-sub">EffB1/B4: 5-level c1–c5</text>
               </g>
 
               <!-- Converging pyramid bus 2 -> 3 -->
@@ -292,9 +292,9 @@
                 <!-- Empirical Badge -->
                 <rect x="432" y="330" width="156" height="86" rx="7" fill="#ffffff" stroke="#c3dfd2" />
                 <text x="510" y="351" text-anchor="middle" class="svg-chip-text bold">Scale Attention Fusion</text>
-                <text x="510" y="369" text-anchor="middle" class="svg-mini-note">Σ A(m,b) = 1.0 (4 Heads)</text>
-                <text x="510" y="388" text-anchor="middle" class="svg-teal-badge" id="svg-mhsiu-div-note">Head Div. 3.57× (siu_5→2)</text>
-                <text x="510" y="405" text-anchor="middle" class="svg-mini-note">Verified on CHAMELEON (N=76)</text>
+                <text x="510" y="369" text-anchor="middle" class="svg-mini-note">4-Group Shared trans · Σ=1</text>
+                <text x="510" y="388" text-anchor="middle" class="svg-teal-badge" id="svg-mhsiu-div-note">L1 Ratio 3.57× (siu_5→2)</text>
+                <text x="510" y="405" text-anchor="middle" class="svg-mini-note">CHAMELEON N=76 (descriptive)</text>
               </g>
 
               <!-- Lateral Skip Connections 3 -> 4 (aligned per level!) -->
@@ -307,7 +307,7 @@
               <g class="arch-node" data-node="rgpu" tabindex="0" role="button" aria-label="4. 分层差分传播解码器 RGPU">
                 <rect x="638" y="22" width="242" height="412" rx="10" fill="#f2f6fc" stroke="#c2d6f3" stroke-width="1.3" />
                 <text x="759" y="45" text-anchor="middle" class="svg-stage-title">4. Hierarchical Decoder</text>
-                <text x="759" y="61" text-anchor="middle" class="svg-stage-sub">4× RGPU (Top-Down) · Click for Fig. 4</text>
+                <text x="759" y="61" text-anchor="middle" class="svg-stage-sub">4× RGPU (Deep→Shallow) · Click Fig. 4</text>
 
                 <!-- Coarse-to-Fine Upsample Spine (Bottom 12² -> Top 96²) -->
                 <path d="M 759 260 L 759 245" class="flow-line-blue" marker-end="url(#m-arrow-blue)" />
@@ -369,6 +369,7 @@
                 </g>
                 <rect x="936" y="80" width="146" height="94" rx="6" fill="none" stroke="#16181d" stroke-width="1.4" />
                 <text x="1009" y="191" text-anchor="middle" class="svg-chip-text bold" id="ov-pred-lbl">Prediction P ∈ [0, 1]</text>
+                <text x="1009" y="203" text-anchor="middle" class="svg-tiny" id="ov-pred-demo-note">Sample: animal-71 (T=1)</text>
 
                 <!-- Real UAL Map + Mini Loss Parabola -->
                 <g clip-path="url(#clip-out-ual)">
@@ -393,7 +394,7 @@
                 <rect x="942" y="350" width="134" height="28" rx="5" fill="#ffffff" stroke="#f2c9bc" />
                 <text x="1009" y="368" text-anchor="middle" class="svg-ual-badge">λ(t) · UAL (Polarize)</text>
                 <text x="1009" y="396" text-anchor="middle" class="svg-mini-note" id="svg-ual-stat-note">COD10K Mean UAL 0.0125</text>
-                <text x="1009" y="410" text-anchor="middle" class="svg-mini-note">Flat Fβ / Em curves</text>
+                <text x="1009" y="410" text-anchor="middle" class="svg-mini-note">Saved PNG (uncalibrated)</text>
               </g>
             </svg>
           </div>
@@ -443,24 +444,24 @@
               <text x="214" y="281" text-anchor="middle" class="svg-chip-text bold">Mix-Pooling D</text>
               <text x="214" y="296" text-anchor="middle" class="svg-tiny">MaxPool + AvgPool</text>
 
-              <rect x="44" y="334" width="232" height="50" rx="7" fill="#157a5e" />
-              <text x="160" y="356" text-anchor="middle" class="svg-white-text">Concat + initial_merge (1×1 CBR)</text>
-              <text x="160" y="373" text-anchor="middle" class="svg-white-sub">Fᵢ = [U(fᵢ⁰·⁵), fᵢ¹·⁰, D(fᵢ¹·⁵)]</text>
+              <rect x="40" y="334" width="240" height="50" rx="7" fill="#157a5e" />
+              <text x="160" y="356" text-anchor="middle" class="svg-white-text">Intra-Branch 3×3 CBR + Concat</text>
+              <text x="160" y="373" text-anchor="middle" class="svg-white-sub">lms = concat(l', m', s') · 3×64 ch</text>
 
-              <!-- Arrows Step 1 -> Step 2 -->
+              <!-- Arrows Step 1 -> Step 2 (lms splits into conv_lms & initial_merge) -->
               <path d="M 294 200 C 318 200, 316 124, 344 124" class="flow-line-teal" marker-end="url(#m3-arrow)" />
               <path d="M 294 200 C 318 200, 316 300, 344 300" class="flow-line" marker-end="url(#m3-ink)" />
 
               <!-- Step 2: Parallel Multi-Head Spatial Interaction (M=4) -->
               <rect x="344" y="26" width="494" height="378" rx="10" fill="#f2f8f5" stroke="#c3dfd2" />
-              <text x="591" y="50" text-anchor="middle" class="svg-stage-title">Step 2 · Multi-Head Spatial Interaction (M = 4 Heads)</text>
-              <text x="591" y="66" text-anchor="middle" class="svg-stage-sub">Parallel Attention Generator φ &amp; Feature Transform γ</text>
+              <text x="591" y="50" text-anchor="middle" class="svg-stage-title">Step 2 · Multi-Head Spatial Interaction (M = 4 Groups)</text>
+              <text x="591" y="66" text-anchor="middle" class="svg-stage-sub">Dual Branches from lms: Attention (conv_lms + shared trans) &amp; Value (initial_merge)</text>
 
               <!-- Upper Track: Attention Branch φ -->
               <rect x="364" y="84" width="176" height="80" rx="8" fill="#ffffff" stroke="#8fc4ad" stroke-width="1.4" />
-              <text x="452" y="109" text-anchor="middle" class="svg-chip-text bold">Group-wise Transform φ</text>
-              <text x="452" y="127" text-anchor="middle" class="svg-mini-note">4 Independent Heads (m=1..4)</text>
-              <text x="452" y="145" text-anchor="middle" class="svg-teal-badge">Softmax across 3 Branches</text>
+              <text x="452" y="108" text-anchor="middle" class="svg-chip-text bold">conv_lms + Shared trans</text>
+              <text x="452" y="126" text-anchor="middle" class="svg-mini-note">4 Groups Share trans Weights</text>
+              <text x="452" y="144" text-anchor="middle" class="svg-teal-badge">Softmax across 3 Branches</text>
               <path d="M 540 124 L 574 124" class="flow-line-teal" marker-end="url(#m3-arrow)" />
 
               <!-- 4 Stacked Attention Heads -->
@@ -473,11 +474,11 @@
               <rect x="578" y="169" width="240" height="24" rx="4" fill="#ffffff" stroke="#8fc4ad" />
               <text x="698" y="185" text-anchor="middle" class="svg-mono-sm">Head 4: [A₄¹, A₄², A₄³]  (Σ=1.0)</text>
 
-              <!-- Lower Track: Value Branch γ -->
+              <!-- Lower Track: Value Branch γ (initial_merge) -->
               <rect x="364" y="256" width="176" height="80" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
-              <text x="452" y="281" text-anchor="middle" class="svg-chip-text bold">Group-wise Transform γ</text>
-              <text x="452" y="299" text-anchor="middle" class="svg-mini-note">3 Linearly Mixed Scale Branches</text>
-              <text x="452" y="317" text-anchor="middle" class="svg-mini-note">Split into 4 Feature Groups</text>
+              <text x="452" y="280" text-anchor="middle" class="svg-chip-text bold">initial_merge (1×1 CBR)</text>
+              <text x="452" y="298" text-anchor="middle" class="svg-mini-note">3 Mixed Scale Branches (BN+ReLU)</text>
+              <text x="452" y="316" text-anchor="middle" class="svg-mini-note">Rearrange → 4 Groups × 3</text>
               <path d="M 540 296 L 574 296" class="flow-line" marker-end="url(#m3-ink)" />
 
               <rect x="578" y="242" width="240" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1" />
@@ -506,23 +507,23 @@
               <text x="986" y="50" text-anchor="middle" class="svg-stage-title">Step 3 · Fused Feature</text>
               <text x="986" y="66" text-anchor="middle" class="svg-stage-sub">To RGPU Decoder</text>
 
-              <rect x="902" y="96" width="168" height="72" rx="8" fill="#157a5e" />
+              <rect x="894" y="96" width="184" height="72" rx="8" fill="#157a5e" />
               <text x="986" y="126" text-anchor="middle" class="svg-white-text">fᵢᴹᴴˢᴵᵁ (64 ch)</text>
-              <text x="986" y="146" text-anchor="middle" class="svg-white-sub">Concat 4 Heads + Conv</text>
+              <text x="986" y="146" text-anchor="middle" class="svg-white-sub">Sum &amp; Rearrange (No Conv)</text>
 
               <rect x="894" y="196" width="184" height="184" rx="8" fill="#fafbfc" stroke="#e2e6ec" />
-              <text x="986" y="220" text-anchor="middle" class="svg-chip-text bold">本机钩子探针实测</text>
+              <text x="986" y="220" text-anchor="middle" class="svg-chip-text bold">本机钩子探针观测</text>
               <text x="986" y="246" text-anchor="middle" class="svg-mini-note">CHAMELEON 全库 (N=76)</text>
               <text x="986" y="274" text-anchor="middle" class="svg-teal-big" id="fig3-div-ratio">3.57×</text>
-              <text x="986" y="294" text-anchor="middle" class="svg-mini-note">4 头 L1 分工增长 (siu_5 → siu_2)</text>
+              <text x="986" y="294" text-anchor="middle" class="svg-mini-note">4 头 L1 差值比 (siu_5 → siu_2)</text>
               <text x="986" y="320" text-anchor="middle" class="svg-mono-sm" id="fig3-div-detail">0.0512 → 0.1829</text>
-              <text x="986" y="346" text-anchor="middle" class="svg-mini-note">3 分支 Softmax 守恒误差 &lt; 1e-5</text>
+              <text x="986" y="346" text-anchor="middle" class="svg-mini-note">最深层 siu_5 实测守恒 &lt; 1e-5</text>
               <text x="986" y="366" text-anchor="middle" class="svg-mini-note">详见下方 Mechanism 板块</text>
             </svg>
           </div>
           <div class="arch-inspector">
-            <h4>MHSIU：多头尺度集成单元（对应原文 Section III-C &amp; Fig. 3）</h4>
-            <p>先将 <code>1.5×</code> 混合下采样（MaxPool + AvgPool 兼顾尖锐边缘与区域响应）、将 <code>0.5×</code> 双线性上采样至主尺度；经 <code>initial_merge</code> 混合后，由 <code>M=4</code> 个独立注意力头在 3 个交互分支上执行逐像素 Softmax 加权求和，使不同注意力头能自适应聚焦前景细节或背景抑制。</p>
+            <h4>MHSIU：多头尺度集成单元（对应原文 Section III-C、Fig. 3 与 <code>layers.py:139–182</code>）</h4>
+            <p>三路对齐并经分支内 <code>3×3 CBR</code> 后拼接为 <code>lms</code>，随即分成两条并行通路：上路经 <code>conv_lms</code> 与 4 组<strong>共享参数</strong>的 <code>trans</code> 模块生成 Softmax 空间权重；下路经 <code>initial_merge (1×1 CBR)</code> 生成 3 路混合特征分支，按组逐元素加权求和后直接重排返回 64 通道（末端无额外卷积）。</p>
           </div>
         </div>
 
@@ -650,8 +651,8 @@
             </svg>
           </div>
           <div class="arch-inspector" id="fig4-inspector">
-            <h4>RGPU 与条件时序差分路由（对应原文 Section III-D &amp; Fig. 4）</h4>
-            <p>上半部分将特征切分为 <code>G=6</code> 组并级联交互，在单个模块内形成多路径卷积核金字塔并辅以全局通道门控 <code>ω</code>；下半部分根据构造帧数 <code>num_frames</code> 条件激活：静态图像（<code>T=1</code>）恒等直通零开销，视频序列（<code>T=5</code>）则沿循环帧差 <code>X = shift(f̄) − f̄</code> 提取运动线索并扩散至全片段。</p>
+            <h4>RGPU 与条件时序差分路由（对应原文 Section III-D、Fig. 4 与 <code>layers.py:42–136</code>）</h4>
+            <p>上半部分将特征切分为 <code>G=6</code> 组并级联交互，结合全局通道门控 <code>ω</code>；下半部分按构造参数 <code>num_frames</code> 条件路由：静态图像（<code>T=1</code>）在 <code>forward</code> 中直接恒等返回（时序算子前向零计算，构造期仍保留模块参数）。<strong>源码实现说明</strong>：论文公式写为首帧移至末尾与 <code>Q/K/V</code> 投影；官方 <code>layers.py</code> 实际采用 <code>torch.roll(+1)</code>（末帧移至开头）沿时间维 <code>LayerNorm</code> 直接作 <code>Q</code>，仅线性生成 <code>K/V</code> 执行通道自注意力，并由两层以 <code>T</code> 为通道的 <code>3×3 Conv2d</code> 融合后残差相加。</p>
           </div>
         </div>
 
@@ -662,7 +663,7 @@
               <div class="ual-plot-head">
                 <div>
                   <h4 class="mini-title">Uncertainty-Aware Loss vs. BCE (Eq. 2)</h4>
-                  <p class="mini-desc">拖动右侧滑块观察预测概率 <code>p ∈ [0, 1]</code> 变化时，UAL 如何强惩罚 <code>p ≈ 0.5</code> 的模糊像素</p>
+                  <p class="mini-desc">拖动滑块观察 <code>p ∈ [0.01, 0.99]</code> 变化：<code>p = 0.5</code> 处 UAL 惩罚最高但斜率为 0，训练中由 BCE 主梯度打破对称后由 UAL 推向两极（纵轴在 1.5 处截断）</p>
                 </div>
                 <span class="mono-muted">L_total = L_BCE + λ(t)·L_UAL</span>
               </div>
@@ -684,11 +685,11 @@
               <div class="ual-example-row">
                 <div class="ual-thumb">
                   <img src="./assets/slider/chameleon_best_animal-71_pvtv2b2.png" alt="PVTv2-B2 预测概率图" />
-                  <span>Pred P (Polarized)</span>
+                  <span>Saved PNG Pred</span>
                 </div>
                 <div class="ual-thumb">
                   <img src="./assets/slider/chameleon_best_animal-71_ual.png" alt="UAL 不确定性热力图" />
-                  <span>UAL Map 1−|2p−1|²</span>
+                  <span>Uncalibrated 1−|2p−1|²</span>
                 </div>
               </div>
               <p class="mini-desc ual-summary-note" id="method-ual-summary"></p>
@@ -711,7 +712,7 @@
       <div class="container media-wide">
         <div class="toolbar-minimal stacked">
           <div class="control-row">
-            <span class="control-label">Sample</span>
+            <span class="control-label">PVTv2-B2</span>
             <div class="sample-bar" id="exp1-sample-pills"></div>
           </div>
           <div class="control-row">
@@ -727,8 +728,8 @@
         <div class="sub-panel mt-32">
           <div class="toolbar-minimal">
             <div>
-              <h3 class="sub-heading">Target-Size Stratified IoU@0.5 across 6 Inference Conditions</h3>
-              <p class="sub-note">悬停柱条查看各尺度档位（&lt;2% / 2–15% / &gt;15%）相对官方三尺度基线的百分点 (pp) 与相对变化</p>
+              <h3 class="sub-heading">Dataset-Wide Stratified IoU@0.5 (uint8 ≥ 128)</h3>
+              <p class="sub-note">全测试集按前景面积分档（&lt;2% / 2–15% / &gt;15%）；点击或悬停柱条查看相对基线的百分点 (pp) 变化（上方样例图固定为 PVTv2-B2 个例）</p>
             </div>
             <select class="select-input" id="exp1-chart-selector" aria-label="选择实验3.1数据集与骨干">
               <option value="PvtV2B2_ZoomNeXt::cod10k_te">PVTv2-B2 × COD10K-TE</option>
@@ -749,7 +750,7 @@
       <div class="container prose-narrow head-block">
         <h2 class="section-heading">Internal Mechanism Probes: MHSIU &amp; RGPU</h2>
         <p class="section-lead">
-          通过无侵入式 PyTorch Forward Hook 提取 <code>siu_5</code> 的 4-Head × 3 混合交互分支 Softmax 权重（呼应原文 Fig. 9）、融合前三尺度独立响应以及 <code>RGPU 5 → RGPU 2</code>（12² → 96²）逐级解码演化（呼应原文 Fig. 10）。
+          通过 PyTorch Forward Hook 导出 <code>PVTv2-B2</code> 最深层 <code>siu_5</code>（12×12 原网格）的 4-Head × 3 混合分支 Softmax 权重（对应原文 Fig. 9），以及融合前并行三尺度、<code>RGPU 5→2</code> 解码特征与最终输出对照（呼应原文 Fig. 10）。
         </p>
       </div>
 
@@ -771,13 +772,13 @@
               <div class="viridis-legend">
                 <span>0.00</span>
                 <div class="viridis-bar"></div>
-                <span>1.00 (Softmax sum across 3 mixed branches = 1.0)</span>
+                <span>1.00 (12×12 grid upsampled · siu_5 Σ=1.0 verified)</span>
               </div>
             </div>
             <div class="mech-right">
               <div class="inspector-box" id="exp2-cell-inspector"></div>
               <div class="stage-chart-box">
-                <h4 class="mini-title">Cross-Stage Head Specialization (CHAMELEON, N=76)</h4>
+                <h4 class="mini-title">Cross-Stage 4-Head L1 Diff &amp; Entropy (CHAMELEON, N=76)</h4>
                 <p class="mini-desc" id="exp2-stage-desc">Loading stage statistics…</p>
                 <div id="exp2-stage-svg"></div>
               </div>
@@ -797,7 +798,7 @@
             <div class="rgpu-strip" id="rgpu-thumb-strip"></div>
           </div>
           <p class="figure-caption mt-12">
-            融合前三尺度取自 <code>siu_5.conv_s / conv_m / conv_l</code>，RGPU 演化取自 <code>hmu_5 → hmu_2</code>（通道 RMS 能量按单图归一化至 [0,1]）；探针采用 <code>bs=1</code>，与官方 <code>bs=4</code> 单图 IoU 存在 ≤0.0002 微差。
+            以下 9 项分属三组：<strong>融合前并行三尺度</strong>（<code>siu_5.conv_s / conv_m / conv_l</code>）、<strong>RGPU 四级解码</strong>（<code>hmu_5 → hmu_2</code>）及<strong>输出与外部 GT 参照</strong>。特征热力图为单图独立归一化的通道 RMS 能量（仅反映图内相对强弱）；探针采用 <code>bs=1</code>，在精选探针样例上与官方 <code>bs=4</code> 单图 IoU 差 ≤0.0002。
           </p>
         </div>
       </div>
@@ -817,10 +818,13 @@
 
         <div class="video-controls-bar">
           <div class="video-meta-chips" id="video-meta-chips"></div>
-          <div class="segmented-bar" aria-label="播放倍速">
-            <button class="seg-btn speed-btn" data-rate="0.5" type="button">0.5×</button>
-            <button class="seg-btn speed-btn active" data-rate="1" type="button">1.0×</button>
-            <button class="seg-btn speed-btn" data-rate="1.5" type="button">1.5×</button>
+          <div class="control-actions">
+            <button class="btn-subtle hidden" id="btn-frog-exit" type="button">Jump to Frame 21 (Empty GT)</button>
+            <div class="segmented-bar" aria-label="播放倍速">
+              <button class="seg-btn speed-btn" data-rate="0.5" type="button">0.5×</button>
+              <button class="seg-btn speed-btn active" data-rate="1" type="button">1.0×</button>
+              <button class="seg-btn speed-btn" data-rate="1.5" type="button">1.5×</button>
+            </div>
           </div>
         </div>
         <p class="figure-caption" id="video-caption"></p>
@@ -842,7 +846,7 @@
             <div class="toolbar-minimal compact">
               <div>
                 <h3 class="sub-heading">Threshold Curves (Fig. 6)</h3>
-                <p class="sub-note">65-pt uniform subsampling from 256-threshold <code>py_sod_metrics</code></p>
+                <p class="sub-note">每 4 级抽样并补终点（65 点，源自 256 级 <code>py_sod_metrics</code>；原 Fig. 6 仅 EffB4 直接重合）</p>
               </div>
               <div class="control-actions">
                 <select class="select-input small" id="curve-ds-select" aria-label="选择数据集">
@@ -864,8 +868,8 @@
           <div class="chart-panel">
             <div class="toolbar-minimal compact">
               <div>
-                <h3 class="sub-heading"><em>Pareto</em>: Accuracy vs. Compute (RTX 4060)</h3>
-                <p class="sub-note">GPU-resident synchronous forward; backbone &amp; decoder depth co-vary</p>
+                <h3 class="sub-heading">Accuracy vs. Compute (RTX 4060)</h3>
+                <p class="sub-note">单张 GPU 驻留纯前向（不含 I/O 与后处理）；骨干与 4/5 级解码深度同步变化</p>
               </div>
               <div class="control-actions">
                 <select class="select-input small" id="pareto-x-select" aria-label="横轴指标">
@@ -914,7 +918,7 @@
     <div class="container prose-narrow footer-inner">
       <p>
         Independent course project page for <strong>ZoomNeXt</strong>. Original algorithm, paper, and pretrained weights belong to
-        <strong>Youwei Pang et al. (IEEE TPAMI 2024)</strong>.
+        <strong>Youwei Pang et al. (IEEE TPAMI 2024)</strong>. · <a href="#hero">Back to top ↑</a>
       </p>
     </div>
   </footer>
