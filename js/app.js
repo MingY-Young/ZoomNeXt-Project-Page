@@ -115,10 +115,6 @@
         btn.textContent = "Selected (Ctrl+C)";
       }
     });
-
-    const env = data.environment;
-    document.getElementById("footer-meta").textContent =
-      `Build ${data.generated_at} · ${env.gpu_name} (${env.vram_total_mib} MiB) · PyTorch ${env.torch_version} / CUDA ${env.cuda_version}`;
   }
 
   /* --- 2. Multi-Scale Zoom Intervention --- */

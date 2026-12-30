@@ -962,7 +962,6 @@ section[id] { scroll-margin-top: 60px; }
 }
 .footer-inner { text-align: center; }
 .footer-inner p { margin: 4px 0; }
-.footer-meta { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
 
 /* --- Responsive Breakpoints --- */
 @media (max-width: 980px) {
