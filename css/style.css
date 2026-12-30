@@ -244,7 +244,7 @@ button, input, select { font-family: inherit; }
   max-width: 100%;
   user-select: none;
   touch-action: none;
-  cursor: crosshair;
+  cursor: ew-resize;
 }
 .slider-canvas {
   display: block;
@@ -256,7 +256,7 @@ button, input, select { font-family: inherit; }
 .slider-clip {
   position: absolute;
   inset: 0;
-  clip-path: inset(0 0 0 100%);
+  clip-path: inset(0 0 0 50%);
   pointer-events: none;
 }
 .slider-clip .slider-canvas { width: 100%; height: 100%; }
@@ -264,7 +264,7 @@ button, input, select { font-family: inherit; }
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 100%;
+  left: 50%;
   width: 2px;
   margin-left: -1px;
   background: #ffffff;
@@ -288,26 +288,6 @@ button, input, select { font-family: inherit; }
   justify-content: center;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
 }
-.guess-pin {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
-  margin-top: -11px;
-  border-radius: 50%;
-  border: 2.5px solid #ffffff;
-  background: rgba(0, 102, 204, 0.45);
-  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.7);
-  pointer-events: none;
-  z-index: 8;
-  animation: pinPop 0.24s ease-out;
-}
-.guess-pin.hit { border-color: #22c55e; background: rgba(34, 197, 94, 0.35); }
-.guess-pin.miss { border-color: #f97316; background: rgba(249, 115, 22, 0.35); }
-@keyframes pinPop {
-  0% { transform: scale(1.7); opacity: 0.3; }
-  100% { transform: scale(1); opacity: 1; }
-}
 .loupe-lens {
   position: absolute;
   width: 168px;
@@ -320,30 +300,6 @@ button, input, select { font-family: inherit; }
   z-index: 10;
   transform: translate(-50%, -50%);
 }
-
-.guess-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--paper-tint);
-  border: 1px solid var(--line);
-  font-size: 0.85rem;
-  color: var(--ink-2);
-}
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-}
-.guess-banner.hit { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
-.guess-banner.hit .status-dot { background: #16a34a; }
-.guess-banner.miss { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-.guess-banner.miss .status-dot { background: #d97706; }
 
 .teaser-controls {
   margin-top: 12px;

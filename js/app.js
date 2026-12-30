@@ -51,11 +51,6 @@
       .join("");
     document.getElementById("paper-affiliations").textContent = data.paper.affiliations;
 
-    const repoBadge = document.getElementById("hero-repo-badge");
-    repoBadge.textContent = data.repo.upstream_tracked_modified
-      ? "Upstream modified"
-      : `Upstream Commit ${data.repo.git_head.slice(0, 8)} (Unmodified)`;
-
     document.getElementById("paper-links").innerHTML = [
       { label: "Paper (IEEE)", href: data.paper.doi_url, icon: ICONS.paper },
       { label: "arXiv:2310.20208", href: data.paper.arxiv_url, icon: ICONS.arxiv },

@@ -1,6 +1,6 @@
 /* ============================================================================
    ZoomNeXt Project Page — Interactive Labs (Zero-Emoji Editorial UI):
-   1) Interactive Camouflage Comparison + GT Hit-Test + 2.5x Optical Loupe
+   1) Interactive Camouflage Comparison + 2.5x Optical Loupe
    2) Minimalist Interactive SVG Conditional Routing Architecture Simulator
    3) Real-Time Client-Side Canvas Threshold (tau) & UAL Polarization Lab
    ============================================================================ */
@@ -87,7 +87,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     LAB 1: Interactive Camouflage Comparison + GT Hit-Test + 2.5x Loupe
+     LAB 1: Interactive Camouflage Comparison + 2.5x Loupe
      -------------------------------------------------------------------------- */
   function initSpotSliderLab(siteData) {
     const samples = (siteData.slider_samples || []).filter((s) => s.role !== "failure");
@@ -95,28 +95,22 @@
 
     const pillsEl = document.getElementById("slider-sample-pills");
     const layerTabs = document.getElementById("slider-layer-tabs");
-    const btnGuess = document.getElementById("btn-guess-mode");
     const btnLoupe = document.getElementById("btn-loupe-toggle");
-    const btnReveal = document.getElementById("btn-slider-reveal");
-    const bannerEl = document.getElementById("guess-banner");
-    const statusText = document.getElementById("guess-status-text");
+    const noticeEl = document.getElementById("slider-offline-notice");
     const stageEl = document.getElementById("slider-stage");
     const leftCanvas = document.getElementById("slider-canvas-left");
     const rightCanvas = document.getElementById("slider-canvas-right");
     const clipEl = document.getElementById("slider-clip");
     const dividerEl = document.getElementById("slider-divider");
-    const pinEl = document.getElementById("guess-pin");
     const loupeEl = document.getElementById("loupe-lens");
     const loupeCanvas = document.getElementById("loupe-canvas");
     const metaBar = document.getElementById("slider-meta-bar");
 
     let activeIdx = 0;
     let activeLayer = "spotlight";
-    let splitPct = 0;
-    let guessMode = true;
+    let splitPct = 50;
     let loupeOn = false;
     let dragging = false;
-    let suppressStageClick = false;
     let currentCache = null;
     let sampleReqId = 0;
     let layerReqId = 0;
@@ -127,6 +121,17 @@
       clipEl.style.clipPath = `inset(0 0 0 ${leftPct}%)`;
       dividerEl.style.left = `${leftPct}%`;
       dividerEl.setAttribute("aria-valuenow", String(Math.round(splitPct)));
+    }
+
+    function showNotice(msg) {
+      if (!noticeEl) return;
+      noticeEl.textContent = msg;
+      noticeEl.classList.remove("hidden");
+    }
+
+    function hideNotice() {
+      if (!noticeEl) return;
+      noticeEl.classList.add("hidden");
     }
 
     async function renderRightLayer() {
@@ -154,8 +159,7 @@
         rctx.drawImage(img, 0, 0, cacheRef.w, cacheRef.h);
       } catch (err) {
         if (mySampleReq !== sampleReqId || myLayerReq !== layerReqId) return;
-        bannerEl.className = "guess-banner miss";
-        statusText.textContent = `图层加载失败：${err.message}`;
+        showNotice(`图层加载失败：${err.message}`);
       }
     }
 
@@ -165,28 +169,17 @@
       layerReqId++;
       const sample = samples[idx];
       Array.from(pillsEl.children).forEach((b, i) => b.classList.toggle("active", i === idx));
+      hideNotice();
 
-      pinEl.classList.add("hidden");
-      bannerEl.className = "guess-banner";
-      if (guessMode) {
-        statusText.textContent = `[${sample.dataset_display} · ${sample.stem}] 点击图像任意位置猜测伪装目标区域，或拖动右侧手柄直接展开对比。`;
-        setSplit(0);
-      } else {
-        statusText.textContent = `对比模式：拖动中线对比左侧原图与右侧预测图层（${sample.description}）。`;
-        setSplit(52);
-      }
-
-      let origImg, pvImg, gtImg;
+      let origImg, pvImg;
       try {
-        [origImg, pvImg, gtImg] = await Promise.all([
+        [origImg, pvImg] = await Promise.all([
           loadImage(sample.assets.input),
           loadImage(sample.assets.pvtv2b2),
-          loadImage(sample.assets.gt),
         ]);
       } catch (err) {
         if (reqId !== sampleReqId) return;
-        bannerEl.className = "guess-banner miss";
-        statusText.textContent = `样本图像加载失败：${err.message}`;
+        showNotice(`样本图像加载失败：${err.message}`);
         return;
       }
       if (reqId !== sampleReqId) return;
@@ -196,32 +189,29 @@
       leftCanvas.height = h;
       leftCanvas.getContext("2d").drawImage(origImg, 0, 0);
 
-      let gtBuf = null;
       let spotlight = null;
       let pixelAccessOk = true;
       try {
         const pvBuf = extractGrayBuffer(pvImg);
-        gtBuf = extractGrayBuffer(gtImg);
         spotlight = buildSpotlightImage(origImg, pvBuf.gray);
       } catch (_) {
         pixelAccessOk = false;
       }
 
-      currentCache = { sample, w, h, origImg, gtBuf, spotlight, pixelAccessOk };
+      currentCache = { sample, w, h, origImg, spotlight, pixelAccessOk };
       await renderRightLayer();
       if (reqId !== sampleReqId) return;
 
       if (!pixelAccessOk) {
-        bannerEl.className = "guess-banner miss";
-        statusText.textContent =
-          "本地 file:// 离线模式禁止 Canvas 像素读取，已自动降级为静态图层滑块（完整像素判分与聚光合成请运行 python scripts/serve_preview.py 或访问 GitHub Pages）。";
-        if (splitPct < 10) setSplit(52);
+        showNotice(
+          "本地 file:// 离线模式禁止 Canvas 像素读取，已自动降级为静态图层滑块（完整聚光合成请运行 python scripts/serve_preview.py 或访问 GitHub Pages）。"
+        );
       }
 
       const m = sample.metrics_by_model;
       metaBar.innerHTML =
         `<div class="caption-meta">` +
-        `<div><strong>Figure 1.</strong> [${escHtml(sample.dataset_display)}] <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)}</div>` +
+        `<div><strong>[${escHtml(sample.dataset_display)}]</strong> <code>${escHtml(sample.stem)}</code> — ${escHtml(sample.description)}</div>` +
         `<div class="meta-inline">` +
         `${sample.width}×${sample.height} · FG ${(sample.fg_ratio * 100).toFixed(2)}% · ` +
         `IoU@0.5: EffB1 ${m.EffB1_ZoomNeXt.iou_05.toFixed(3)} / EffB4 ${m.EffB4_ZoomNeXt.iou_05.toFixed(3)} / PVTv2-B2 ${m.PvtV2B2_ZoomNeXt.iou_05.toFixed(3)}` +
@@ -243,24 +233,10 @@
           activeLayer = btn.dataset.layer;
           layerTabs.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
           renderRightLayer();
-          if (splitPct < 5) setSplit(55);
+          if (splitPct < 5 || splitPct > 95) setSplit(50);
         });
       });
     }
-
-    btnGuess.addEventListener("click", () => {
-      guessMode = !guessMode;
-      btnGuess.classList.toggle("active", guessMode);
-      if (guessMode) {
-        setSplit(0);
-        pinEl.classList.add("hidden");
-        bannerEl.className = "guess-banner";
-        statusText.textContent = "已开启定位挑战：点击原图猜测伪装目标所在像素位置。";
-      } else {
-        setSplit(52);
-        statusText.textContent = "自由对比模式：左右拖动分隔线查看预测结果。";
-      }
-    });
 
     btnLoupe.addEventListener("click", () => {
       loupeOn = !loupeOn;
@@ -269,61 +245,28 @@
       if (!loupeOn) loupeEl.classList.add("hidden");
     });
 
-    btnReveal.addEventListener("click", () => setSplit(splitPct > 40 ? 100 : 55));
-
     function updateFromClientX(clientX) {
       const rect = stageEl.getBoundingClientRect();
       const leftPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
       setSplit(100 - leftPct);
     }
 
-    dividerEl.addEventListener("pointerdown", (ev) => {
+    stageEl.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 && ev.pointerType === "mouse") return;
       dragging = true;
-      suppressStageClick = true;
-      dividerEl.setPointerCapture(ev.pointerId);
-      ev.stopPropagation();
-    });
-    dividerEl.addEventListener("click", (ev) => {
-      ev.stopPropagation();
+      stageEl.setPointerCapture(ev.pointerId);
+      updateFromClientX(ev.clientX);
     });
     window.addEventListener("pointermove", (ev) => {
       if (dragging) updateFromClientX(ev.clientX);
     });
     window.addEventListener("pointerup", () => {
-      if (dragging) {
-        dragging = false;
-        setTimeout(() => { suppressStageClick = false; }, 0);
-      }
+      dragging = false;
     });
 
     dividerEl.addEventListener("keydown", (ev) => {
       if (ev.key === "ArrowLeft") setSplit(splitPct + 5);
       if (ev.key === "ArrowRight") setSplit(splitPct - 5);
-    });
-
-    stageEl.addEventListener("click", (ev) => {
-      if (!currentCache || dragging || suppressStageClick || ev.target.closest("#slider-divider")) return;
-      const rect = stageEl.getBoundingClientRect();
-      const rx = (ev.clientX - rect.left) / rect.width;
-      const ry = (ev.clientY - rect.top) / rect.height;
-      if (rx < 0 || rx > 1 || ry < 0 || ry > 1) return;
-
-      if (guessMode && splitPct < 15 && currentCache.pixelAccessOk && currentCache.gtBuf) {
-        const gx = Math.min(currentCache.gtBuf.width - 1, Math.max(0, Math.floor(rx * currentCache.gtBuf.width)));
-        const gy = Math.min(currentCache.gtBuf.height - 1, Math.max(0, Math.floor(ry * currentCache.gtBuf.height)));
-        const hit = currentCache.gtBuf.gray[gy * currentCache.gtBuf.width + gx] > 127;
-
-        pinEl.style.left = `${rx * 100}%`;
-        pinEl.style.top = `${ry * 100}%`;
-        pinEl.className = `guess-pin ${hit ? "hit" : "miss"}`;
-        bannerEl.className = `guess-banner ${hit ? "hit" : "miss"}`;
-        statusText.textContent = hit
-          ? `Hit — 坐标 (${gx}, ${gy}) 命中标注真值前景区域。已展开 56% 对比滑块，可拖动查看边界分割结果。`
-          : `Miss — 坐标 (${gx}, ${gy}) 位于伪装背景区域。已展开 56% 对比滑块以对照模型预测。`;
-        setSplit(56);
-      } else {
-        updateFromClientX(ev.clientX);
-      }
     });
 
     stageEl.addEventListener("pointermove", (ev) => {
@@ -361,6 +304,7 @@
     });
     stageEl.addEventListener("pointerleave", () => loupeEl.classList.add("hidden"));
 
+    setSplit(50);
     selectSample(0);
   }
 
